@@ -1,0 +1,152 @@
+=== VideoWhisper Video Conference ===
+Contributors: videowhisper
+Tags: video conference, webrtc, meetings, video chat
+Requires at least: 6.9
+Tested up to: 7.1
+Requires PHP: 8.2
+Stable tag: 0.2.5
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Small group video meetings on your site with screen sharing, chat and a manually configured VideoWhisper WebRTC server.
+
+== Description ==
+
+Create and publish a meeting, then choose Open conference to use its own /conference/room-name/ frontend URL. Invite participants with a copyable link. Optionally embed [videowhisper_conference id="123"] on another page. Participants choose a display name and explicitly connect. Camera/microphone access is optional. Includes chat, screen sharing, gallery/speaker layouts, and host mute requests, spotlight and removal. Responsive panels stack below video on narrow screens. Theme controls support light, dark and the system preference (default). Raised hands are visible on participant tiles and in the people panel.
+
+This edition uses peer-to-peer mesh for up to four participants. This is a technical browser/bandwidth safety limit, not a paid unlock. There is no recording, SFU, CRM registration, analytics or remote asset loading. Hosts are WordPress users who can edit the meeting. New meetings require signed-in members by default. Choose Private for guest invitations containing a random access key, or Public for anyone with the room URL. Existing access settings are preserved. Private links are bearer capabilities: keep them confidential and replace the key in the meeting editor when needed. Key replacement applies to new connections; it does not disconnect participants already in a meeting.
+
+A separately operated VideoWhisper signaling server with the conference extension is required. The plugin does not include media server infrastructure. Self-hosting is supported: https://github.com/videowhisper/videowhisper-webrtc .
+
+== External services ==
+
+= Administrator-configured VideoWhisper signaling server =
+
+A separately operated VideoWhisper server is required to authenticate participants, exchange WebRTC connection information and deliver room events/chat. The administrator manually selects its HTTPS origin and account under Settings. There is no built-in default service account, automatic registration or CRM connection. Activating the plugin, saving settings or viewing the entry form does not contact a signaling service.
+
+Only after a participant checks the connection consent box and chooses Join meeting does the browser connect to that configured origin's /conference Socket.IO namespace. It sends the account name, a pseudonymous member/guest identifier, an expiring signed room credential, room identifier, chosen display name, chat, moderation/room events, and WebRTC session descriptions and ICE network candidates. The network connection exposes the participant's IP address and connection metadata to the provider. The server authenticates against this WordPress site's /wp-json/videowhisper-conference/v1/auth callback, sending the account token and room credential. The account token is never included in browser configuration. The configured server may retain account usage totals and operational diagnostics according to its operator's policy; the standard conference module holds chat in memory until the room empties.
+
+The provider is selected by the site administrator. For VideoWhisper-operated hosting, the applicable terms and privacy policy are:
+https://www.videowhisper.com/view.php?p=Terms+of+Use
+https://www.videowhisper.com/view.php?p=Privacy+Policy
+For self-hosted or other operated servers, the site owner must publish that operator's identity, endpoint, retention, terms and privacy policy to participants before enabling meetings. VideoWhisper policies do not cover independently operated servers.
+
+= STUN/TURN connectivity services selected by the server operator =
+
+After joining, the browser uses the ICE servers supplied by the configured signaling server to discover network routes and, where required, relay encrypted audio/video/screen media. STUN receives the participant's IP address, port and connection requests, not meeting chat or media. TURN receives connection metadata, relay credentials and encrypted media packets; it is used when the selected network path requires relaying. Participant browsers also receive session/network metadata and enabled media directly or through TURN. The application does not record media.
+
+The plugin does not hard-code a STUN/TURN provider. The compatible VideoWhisper server can supply an operator-configured coturn server; without coturn configured, that server's default is Google's public STUN endpoint stun:stun.l.google.com:19302. This is conditional on the operator's server configuration, not an independent connection on plugin activation. For that Google service:
+https://policies.google.com/terms
+https://policies.google.com/privacy
+For VideoWhisper-operated TURN, use the VideoWhisper terms/privacy links above. Other STUN/TURN providers require their own terms/privacy disclosure by the site owner. Server operators can replace the Google fallback with their own ICE configuration.
+
+= Local storage and bundled libraries =
+
+A signed HttpOnly session cookie identifies guests on this site. A browser preference stores the selected theme locally. Private invitation keys can appear in browser history or site access logs; meeting pages send no-referrer/no-store headers and request no indexing. Keep private invitations confidential. Browser credentials expire after one hour; reload to obtain another authorized session. Generic public post REST/search/oEmbed discovery does not expose meeting content.
+
+There is no plugin analytics, remote script/font loading or automatic GitHub/Socket.IO documentation request. Socket.IO is bundled locally. Its socket.io documentation URL in a protocol-version error is informational text, not a contacted service. Ordinary documentation/support links are opened only if a user follows them.
+
+== Source and translations ==
+
+= Translations =
+
+The plugin is internationalized with the videowhisper-video-conference text domain, including client labels supplied through WordPress gettext. Locale catalogs and development translation templates are not installed with this package. After directory publication, community translations can be supplied through translate.wordpress.org and standard WordPress language packs.
+
+= Source and build =
+
+The installed ZIP contains runtime files and required licenses. Human-readable client source, the exact dependency lockfile and build tools are maintained publicly at:
+https://github.com/videowhisper/WebRTC-Video-Conference/tree/3fb2112b71cca276c01b9d9ed3d54a8386aa3296
+
+With Node.js 22+, check out that exact commit, run npm ci, then npm run build. The WordPress build is dist-wordpress/assets/conference.js and conference.css. Copy those two files to this plugin's assets/ directory. Exact SHA256 asset checksums:
+conference.js: d4702a62822db188cf7f7f9028d227a3deb5ee0b401d64954df1d7b00444ced8
+conference.css: dae8b880f9f9462e5d7c594bdb75dc093d307738dc3c08af7d6b40cfc84b3ca0
+ React is supplied by WordPress core through wp-element; it is not bundled a second time. PHP source is included directly in this plugin. No runtime executable assets are downloaded from GitHub or another CDN.
+
+== Installation ==
+
+1. Install and activate on WordPress 6.9+ / PHP 8.2+.
+2. Under Video Conferences > Settings enter the HTTPS signaling server origin, dedicated account name and token.
+3. On the Node server enable the reviewed conference extension. Set this dedicated account's loginURL to the callback shown in Settings. Do not replace another integration's callback.
+4. Create and publish a Video Conference. Choose Signed-in members, Private invitation with access key, or Public under Meeting access and invitations.
+5. Use Open conference in the meeting list/editor, then Invite to copy its link. Open that same invitation in another browser; do not create a second room. The shortcode is optional.
+6. Exclude /conference/* and admin-post.php?action=vwconf_app (and the legacy action=vwc_app route) from page caches. The app sends no-store headers. Test two separate browsers over HTTPS, set provider limits and configure TURN for cross-network use.
+
+== Frequently Asked Questions ==
+
+= Does activation connect to VideoWhisper? =
+No. Configure manually. Participants explicitly consent before connecting to your chosen server.
+
+= Can I use an existing server? =
+Yes, after an operator reviews and enables the additive /conference namespace. Existing legacy endpoints remain separate. Never change a production server without a rollback plan.
+
+= Does deactivation delete meetings? =
+No. Settings and meetings are retained on deactivation and deletion. Remove them deliberately through WordPress before deleting the plugin if desired.
+
+== Changelog ==
+
+= 0.2.5 =
+* Use the distinct vwconf prefix for PHP declarations, stored data, hooks and WordPress identifiers.
+* Migrate existing demo settings and meetings without changing frontend invitation URLs or access policies.
+* Remove development translation files from installation; retain internationalization and standard language-pack support.
+* Document signaling and conditional STUN/TURN service use, transmitted data and provider policies.
+* Harden malformed meeting editor and legacy URL handling.
+
+
+= 0.2.4 =
+* Keep the installable package limited to runtime, translations and required licenses; link exact public client source and build instructions.
+* Recheck current WordPress host permissions and deleted member accounts during new signaling authentication.
+* Reject malformed settings input without overwriting the existing configuration.
+
+= 0.2.3 =
+* Center the entry form and prioritize your name, media choice, consent and Join meeting.
+* Move invitations below Join meeting and remove the oversized inactive camera placeholder.
+* Keep entry controls readable and accessible on narrow screens; support Enter to join.
+
+= 0.2.1 =
+* Keep shared source/release editions synchronized with the PHP Unicode room-title fix.
+
+= 0.2.0 =
+* Add frontend conference URLs and Open conference links in the meeting list/editor.
+* Add explicit member/public/private access and copyable invitation links with private access keys.
+* Explain missing sign-in/access keys before joining; retain existing access defaults.
+* Stack chat/people/invitations below media on narrow screens, show raised-hand feedback, and add light/dark/system themes.
+
+= 0.1.3 =
+* Use WordPress core React through wp-element rather than bundling a second renderer.
+
+= 0.1.2 =
+* Keep member-only meeting content out of generic public post REST endpoints.
+* Correct muted camera/microphone indicators when joining without media and keep the meeting timer current.
+* Tested with VideoWhisper server 2026.11.10 and its conference namespace.
+
+= 0.1.1 =
+* Show a clear setup notice and administrator settings link instead of an empty meeting frame when the server is unconfigured.
+
+= 0.1.0 =
+* Initial development candidate: manual configuration, meeting access and small-room conferencing.
+
+== Screenshots ==
+
+1. Four-participant conference gallery using synthetic test media.
+2. Responsive mobile meeting with chat below the video.
+
+== Upgrade Notice ==
+
+= 0.2.5 =
+Back up the database before updating. Settings and rooms migrate to vwconf identifiers; frontend invitations and legacy app links stay supported. To roll back, restore both the database backup and previous plugin ZIP.
+
+
+= 0.2.0 =
+Existing access settings are retained. New frontend URLs and invitations simplify joining. Reload existing app tabs after updating; credentials are bound to the current meeting access policy. Older 0.1.x releases do not support private access keys: unpublish private-key rooms before any downgrade.
+
+= 0.1.3 =
+Uses the WordPress core renderer for compatibility and directory compliance.
+
+= 0.1.2 =
+Use server 2026.11.10 or later with conference support enabled. Improves joining without camera/microphone.
+
+= 0.1.1 =
+Improves the unconfigured meeting experience. Server patch approval is still required before live media testing.
+
+= 0.1.0 =
+Initial development candidate. Review server compatibility and release readiness before public deployment.
