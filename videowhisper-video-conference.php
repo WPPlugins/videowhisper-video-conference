@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: VideoWhisper Video Conference
- * Description: Small group WebRTC video meetings with chat, screen sharing and a manually configured signaling server.
- * Version: 0.2.5
+ * Description: Small group WebRTC video meetings with push to talk, chat, screen sharing and optional turnkey streaming setup.
+ * Version: 0.7.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: VideoWhisper.com
@@ -12,19 +12,24 @@
  * Text Domain: videowhisper-video-conference
  */
 if (!defined('ABSPATH')) exit;
-define('VWCONF_VERSION', '0.2.5');
+define('VWCONF_VERSION', '0.7.0');
 require_once __DIR__ . '/includes/tickets.php';
 
 function vwconf_settings(): array { return (array) get_option('vwconf_settings', []); }
 function vwconf_room(int $id): string { return 'WP_' . substr(hash('sha256', home_url('/')), 0, 16) . '_' . $id; }
 require_once __DIR__ . '/includes/upgrade.php';
+require_once __DIR__ . '/includes/access.php';
+require_once __DIR__ . '/includes/app-settings.php';
 require_once __DIR__ . '/includes/meetings.php';
+require_once __DIR__ . '/includes/management.php';
+require_once __DIR__ . '/includes/admin.php';
+require_once __DIR__ . '/includes/connect.php';
 add_action('admin_menu', function () {
     add_submenu_page('edit.php?post_type=vwconf_meeting', __('Conference settings', 'videowhisper-video-conference'), __('Settings', 'videowhisper-video-conference'), 'manage_options', 'vwconf-settings', 'vwconf_settings_page');
 });
 add_action('admin_init', function () {
     register_setting('vwconf_settings_group', 'vwconf_settings', ['type' => 'array', 'sanitize_callback' => function ($input) {
-        $old = vwconf_settings(); $out = [];
+        $old = vwconf_settings(); $out = $old;
         if (!is_array($input)) return $old;
         foreach (['socket', 'account', 'token'] as $field) if (isset($input[$field]) && !is_string($input[$field])) return $old;
         $url = esc_url_raw($input['socket'] ?? '', ['https']);
@@ -46,8 +51,20 @@ function vwconf_settings_page(): void {
     if (!current_user_can('manage_options')) return;
     $settings = vwconf_settings();
     echo '<div class="wrap"><h1>' . esc_html__('Video Conference settings', 'videowhisper-video-conference') . '</h1>';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only allowlisted tab selection.
+    $tab = isset($_GET['tab']) && is_string($_GET['tab']) && in_array($_GET['tab'], ['settings', 'connect', 'app', 'access', 'pages'], true) ? sanitize_key(wp_unslash($_GET['tab'])) : 'settings';
+    echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('Conference settings tabs', 'videowhisper-video-conference') . '">';
+    foreach (['settings' => __('Manual server settings', 'videowhisper-video-conference'), 'connect' => __('VideoWhisper connection', 'videowhisper-video-conference'), 'app' => __('App', 'videowhisper-video-conference'), 'access' => __('Access', 'videowhisper-video-conference'), 'pages' => __('Pages', 'videowhisper-video-conference')] as $key => $label) {
+        echo '<a class="nav-tab ' . ($tab === $key ? 'nav-tab-active' : '') . '" href="' . esc_url(add_query_arg(['post_type' => 'vwconf_meeting', 'page' => 'vwconf-settings', 'tab' => $key], admin_url('edit.php'))) . '">' . esc_html($label) . '</a>';
+    }
+    echo '</nav>';
+    if ($tab === 'connect') { \VWCONF\StreamingConnect\Connection::render(); echo '</div>'; return; }
+    if ($tab === 'access') { vwconf_access_tab(); echo '</div>'; return; }
+    if ($tab === 'app') { vwconf_app_tab(); echo '</div>'; return; }
+    if ($tab === 'pages') { vwconf_pages_tab(); echo '</div>'; return; }
     settings_errors('vwconf_settings');
     echo '<p>' . esc_html__('Configure a dedicated VideoWhisper server account with the conference extension enabled. Manual setup does not register an account or contact the CRM.', 'videowhisper-video-conference') . '</p>';
+    echo '<p><a class="button button-secondary" href="' . esc_url(admin_url('edit.php?post_type=vwconf_meeting&page=vwconf-settings&tab=connect')) . '">' . esc_html__('Turnkey streaming setup with VideoWhisper', 'videowhisper-video-conference') . '</a></p><p>' . esc_html__('Use the VideoWhisper connection tab to request a free trial streaming account where offered, or connect an existing paid account and configure compatible server settings automatically. Manual setup remains available below.', 'videowhisper-video-conference') . '</p>';
     echo '<form method="post" action="options.php">'; settings_fields('vwconf_settings_group');
     foreach (['socket' => __('Signaling server origin', 'videowhisper-video-conference'), 'account' => __('Account name', 'videowhisper-video-conference'), 'token' => __('Account token (leave blank to retain)', 'videowhisper-video-conference')] as $field => $label) {
         echo '<p><label for="vwconf-' . esc_attr($field) . '">' . esc_html($label) . '</label><br><input class="regular-text" id="vwconf-' . esc_attr($field) . '" name="vwconf_settings[' . esc_attr($field) . ']" type="' . ($field === 'token' ? 'password' : 'text') . '" autocomplete="off" value="' . esc_attr($field === 'token' ? '' : ($settings[$field] ?? '')) . '"></p>';
@@ -72,7 +89,7 @@ add_shortcode('videowhisper_conference', function ($attributes) {
     }
     $url = vwconf_meeting_url($meeting);
     if (vwconf_access_mode($meeting->ID) === 'private' && vwconf_request_key()) $url = add_query_arg('key', vwconf_request_key(), $url);
-    return '<iframe title="' . esc_attr__('Video conference', 'videowhisper-video-conference') . '" src="' . esc_url($url) . '" allow="camera; microphone; display-capture; autoplay; fullscreen" style="width:100%;height:80vh;min-height:420px;border:0" loading="lazy"></iframe>';
+    return '<iframe title="' . esc_attr__('Video conference', 'videowhisper-video-conference') . '" src="' . esc_url($url) . '" allow="camera; microphone; display-capture; autoplay; fullscreen" style="width:100%;height:' . esc_attr(vwconf_app_settings()['embed_height']) . ';min-height:420px;border:0" loading="lazy"></iframe>';
 });
 // Public callback authenticates the Node server with the account token and verifies the signed, room-scoped PIN.
 add_action('rest_api_init', function () {
@@ -89,8 +106,7 @@ add_action('rest_api_init', function () {
             if (!empty($result['login'])) {
                 // Signed claims cannot retain host privileges after WordPress revokes them.
                 $member_id = preg_match('/^Member_([1-9][0-9]*)$/D', $input['user'], $member) ? (int) $member[1] : 0;
-                if (($member_id && !get_userdata($member_id)) ||
-                    ($result['conference']['role'] === 'host' && (!$member_id || !user_can($member_id, 'edit_post', $meeting->ID)))) $result = ['login' => false];
+                if (!vwconf_claim_allowed($meeting, $member_id, $result['conference']['role'])) $result = ['login' => false];
             }
         }
         $response = new WP_REST_Response($result); $response->header('Cache-Control', 'no-store, private'); return $response;
@@ -120,8 +136,9 @@ function vwconf_app($meeting = null): void {
     }
     $user = is_user_logged_in() ? 'Member_' . get_current_user_id() : 'Guest_' . substr(hash('sha256', $proof), 0, 24);
     $room = vwconf_room($meeting->ID);
-    $pin = VWCONF_Tickets::issue(wp_salt('auth'), $settings['account'], $user, $room, $role, 4, 0, vwconf_access_policy($meeting->ID));
+    $pin = VWCONF_Tickets::issue(wp_salt('auth'), $settings['account'], $user, $room, $role, (int) vwconf_app_settings()['participants'], 0, vwconf_access_policy($meeting->ID));
     $config = VWCONF_Tickets::config($settings['socket'], $settings['account'], $user, $pin, $room, get_the_title($meeting));
+    $config = vwconf_app_config($config);
     $config['inviteUrl'] = vwconf_meeting_url($meeting, true);
     $config['roomAccess'] = vwconf_access_mode($meeting->ID);
     $config['displayName'] = is_user_logged_in() ? wp_get_current_user()->display_name : '';

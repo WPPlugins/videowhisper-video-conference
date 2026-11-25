@@ -4,25 +4,41 @@ Tags: video conference, webrtc, meetings, video chat
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 0.2.5
+Stable tag: 0.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Small group video meetings on your site with screen sharing, chat and a manually configured VideoWhisper WebRTC server.
+Small group video meetings with push to talk, screen sharing, chat and optional turnkey streaming setup.
 
 == Description ==
 
-Create and publish a meeting, then choose Open conference to use its own /conference/room-name/ frontend URL. Invite participants with a copyable link. Optionally embed [videowhisper_conference id="123"] on another page. Participants choose a display name and explicitly connect. Camera/microphone access is optional. Includes chat, screen sharing, gallery/speaker layouts, and host mute requests, spotlight and removal. Responsive panels stack below video on narrow screens. Theme controls support light, dark and the system preference (default). Raised hands are visible on participant tiles and in the people panel.
+Includes optional push to talk, camera/microphone selection, local device checks, connection diagnostics and configurable app defaults. Participants decide whether to use push to talk: hold the talk button, or focus it and hold Space/Enter, to speak; release to mute. Leaving the mode keeps the microphone muted until the participant unmutes it.
 
-This edition uses peer-to-peer mesh for up to four participants. This is a technical browser/bandwidth safety limit, not a paid unlock. There is no recording, SFU, CRM registration, analytics or remote asset loading. Hosts are WordPress users who can edit the meeting. New meetings require signed-in members by default. Choose Private for guest invitations containing a random access key, or Public for anyone with the room URL. Existing access settings are preserved. Private links are bearer capabilities: keep them confidential and replace the key in the meeting editor when needed. Key replacement applies to new connections; it does not disconnect participants already in a meeting.
+Configure a compatible server manually or use the optional VideoWhisper connection tab for turnkey streaming setup with a free testing account where offered, or an existing paid account. Existing contacts and new contacts have separate forms. Consent and provider terms apply; connecting is optional.
+
+Access settings control site-wide room management and joining roles. Pages can create a frontend management page with [videowhisper_conference_manager]. Authorized managers can create, edit, invite and move rooms to Trash. App settings include signed participant capacity, initial layout/panel/theme, media and mute defaults, push to talk, screen-sharing button visibility and shortcode height.
+
+
+Create and publish a meeting, then choose Open conference to use its own /conference/room-name/ frontend URL. Invite participants with a copyable link. Optionally embed [videowhisper_conference id="123"] on another page. Participants choose a display name and explicitly connect. Camera/microphone access is optional. Select devices before joining or switch them in a meeting; local checks help resolve permission or device errors. Connection diagnostics show aggregate decoded media counters, receive rate, latency and direct/TURN routing, with a copyable redacted report. Includes chat, screen sharing, gallery/speaker layouts, and host mute requests, spotlight and removal. Responsive panels stack below video on narrow screens. Theme controls support light, dark and the system preference (default). Raised hands are visible on participant tiles and in the people panel.
+
+This edition uses peer-to-peer mesh for up to four participants. This is a technical browser/bandwidth safety limit, not a paid unlock. There is no recording, SFU, analytics or remote asset loading. CRM registration is optional and requires explicit administrator consent. Hosts are users authorized to manage the meeting. Access settings delegate conference-only permissions to selected roles for own rooms or all rooms; server credentials/settings remain administrator-only. Site-wide joining rules allow all signed-in users, selected roles, or visitors, while each room may impose stricter member/private-invitation rules. Defaults retain existing room access. New meetings require signed-in members by default. Choose Private for guest invitations containing a random access key, or Public for anyone with the room URL. Existing access settings are preserved. Private links are bearer capabilities: keep them confidential and replace the key in the meeting editor when needed. Key replacement applies to new connections; it does not disconnect participants already in a meeting.
 
 A separately operated VideoWhisper signaling server with the conference extension is required. The plugin does not include media server infrastructure. Self-hosting is supported: https://github.com/videowhisper/videowhisper-webrtc .
 
 == External services ==
 
+= Optional VideoWhisper CRM connection =
+
+The VideoWhisper connection tab optionally contacts https://consult.videowhisper.com/wp-json/video-live-support/v1/remote/ for registration, email-code login, owned account listing/creation and streaming settings retrieval. Opening this tab or activating the plugin makes no CRM request. Only an administrator's explicit POST action sends data. Loading the registration form sends network metadata; login/registration sends email, name where supplied, website URL, plugin identifier and selected answers after consent. Confirmation sends the email code; later actions send a server-side expiring contact session and selected account credential. These credentials never enter browser form fields, JavaScript or logs. The provider may create the testing account requested during registration confirmation under its current free-plan availability and quotas. No paid plan, trial bonus, billing action or Pro dependency is enabled by this plugin.
+
+Import copies only the product's allowed streaming settings and refuses a different account callback. The separate Use account and configure callback action asks a compatible provider to verify this website using a short-lived signed challenge, then atomically configure an empty callback on the selected owned account. It never replaces another callback. It sends the callback URL, expected callback fingerprint, one-time nonce and proof key server-to-server over HTTPS; the public proof endpoint returns only the challenge signature while that administrator-approved request is pending. Fresh provider settings must confirm success before local import. An older provider requires manual callback setup; no legacy overwrite fallback is used. Disconnect removes the current administrator's local CRM session and retains imported manual settings, meetings and provider accounts; remote session retention and revocation follow provider policy. Support links include site/plugin details when opened. CRM terms and privacy policy:
+https://www.videowhisper.com/view.php?p=Terms+of+Use
+https://www.videowhisper.com/view.php?p=Privacy+Policy
+
+
 = Administrator-configured VideoWhisper signaling server =
 
-A separately operated VideoWhisper server is required to authenticate participants, exchange WebRTC connection information and deliver room events/chat. The administrator manually selects its HTTPS origin and account under Settings. There is no built-in default service account, automatic registration or CRM connection. Activating the plugin, saving settings or viewing the entry form does not contact a signaling service.
+A separately operated VideoWhisper server is required to authenticate participants, exchange WebRTC connection information and deliver room events/chat. The administrator manually selects its HTTPS origin and account under Settings. There is no built-in default service account. Optional administrator-initiated CRM registration is described above. Activating the plugin, saving settings or viewing the entry form does not contact a signaling service.
 
 Only after a participant checks the connection consent box and chooses Join meeting does the browser connect to that configured origin's /conference Socket.IO namespace. It sends the account name, a pseudonymous member/guest identifier, an expiring signed room credential, room identifier, chosen display name, chat, moderation/room events, and WebRTC session descriptions and ICE network candidates. The network connection exposes the participant's IP address and connection metadata to the provider. The server authenticates against this WordPress site's /wp-json/videowhisper-conference/v1/auth callback, sending the account token and room credential. The account token is never included in browser configuration. The configured server may retain account usage totals and operational diagnostics according to its operator's policy; the standard conference module holds chat in memory until the room empties.
 
@@ -54,13 +70,22 @@ The plugin is internationalized with the videowhisper-video-conference text doma
 
 = Source and build =
 
-The installed ZIP contains runtime files and required licenses. Human-readable client source, the exact dependency lockfile and build tools are maintained publicly at:
-https://github.com/videowhisper/WebRTC-Video-Conference/tree/3fb2112b71cca276c01b9d9ed3d54a8386aa3296
+The exact human-readable client source, dependency lockfile and build tools for this release are available at:
+https://github.com/videowhisper/WebRTC-Video-Conference/tree/7fd7953ed59d15c61976fad432202fc8eaa5bf73
 
-With Node.js 22+, check out that exact commit, run npm ci, then npm run build. The WordPress build is dist-wordpress/assets/conference.js and conference.css. Copy those two files to this plugin's assets/ directory. Exact SHA256 asset checksums:
-conference.js: d4702a62822db188cf7f7f9028d227a3deb5ee0b401d64954df1d7b00444ced8
-conference.css: dae8b880f9f9462e5d7c594bdb75dc093d307738dc3c08af7d6b40cfc84b3ca0
+With Node.js22+ and Python3, run npm ci and npm run build from that source tree. WordPress outputs are dist-wordpress/assets/conference.js and conference.css; copy them to this plugin's assets directory. PHP source is included directly in this plugin. Installed packages exclude development source, tests and translation catalogs.
+
+SHA256 of the WordPress browser assets:
+conference.js: 4cad2c16465a2f75da7e363620ddc098c46e9c34c9cf59e48d77ad8c8bb7287d
+conference.css: ad5f49845bfaf44f675711adfd5ace25da1f29ae50f218957a7dcb1bdabf68b0
+
  React is supplied by WordPress core through wp-element; it is not bundled a second time. PHP source is included directly in this plugin. No runtime executable assets are downloaded from GitHub or another CDN.
+
+== Frontend room management ==
+
+Under Settings > Access select roles that may create/manage their own rooms, roles that may manage all conference rooms, and site-wide joining eligibility. Private invitation keys never bypass site role restrictions. Users with Manage Options retain administrative management. Access changes invalidate previously issued join credentials but do not end an already established peer media session.
+
+Under Settings > Pages select a published page containing [videowhisper_conference_manager], or explicitly create one. Authorized users can create, edit, open, invite and move rooms to Trash there. Other users do not see room listings. Enable the optional Video Conference section in the top-right user menu. Individual published rooms retain /conference/room-name/ URLs and their embed shortcode. These actions do not contact an external service.
 
 == Installation ==
 
@@ -73,6 +98,11 @@ conference.css: dae8b880f9f9462e5d7c594bdb75dc093d307738dc3c08af7d6b40cfc84b3ca0
 
 == Frequently Asked Questions ==
 
+= Can I configure the meeting interface? =
+
+The App tab lets administrators choose initial layout, panel, appearance and media defaults, a participant limit of two to four, screen sharing button visibility and shortcode height. Participants still consent before joining and can adjust their controls. Saved browser appearance takes priority. Everyone should leave and rejoin after a capacity change. Screen sharing visibility is a presentation setting, not a server access rule.
+
+
 = Does activation connect to VideoWhisper? =
 No. Configure manually. Participants explicitly consent before connecting to your chosen server.
 
@@ -84,6 +114,13 @@ No. Settings and meetings are retained on deactivation and deletion. Remove them
 
 == Changelog ==
 
+= 0.7.0 =
+* Optional push to talk with a site default, participant choice and keyboard/touch controls; release, focus loss, reconnect and host mute close the microphone.
+* Existing/New contact tabs, responsive account forms and bottom terms/privacy/support links.
+* Optional turnkey setup linked from manual server settings.
+* Includes App, Access and Pages settings, frontend room management, device selection, diagnostics and safe callback setup.
+
+
 = 0.2.5 =
 * Use the distinct vwconf prefix for PHP declarations, stored data, hooks and WordPress identifiers.
 * Migrate existing demo settings and meetings without changing frontend invitation URLs or access policies.
@@ -93,7 +130,7 @@ No. Settings and meetings are retained on deactivation and deletion. Remove them
 
 
 = 0.2.4 =
-* Keep the installable package limited to runtime, translations and required licenses; link exact public client source and build instructions.
+* Keep the installable package limited to runtime and required licenses; link exact public client source and build instructions.
 * Recheck current WordPress host permissions and deleted member accounts during new signaling authentication.
 * Reject malformed settings input without overwriting the existing configuration.
 
@@ -131,6 +168,10 @@ No. Settings and meetings are retained on deactivation and deletion. Remove them
 2. Responsive mobile meeting with chat below the video.
 
 == Upgrade Notice ==
+
+= 0.7.0 =
+Back up files and database. Rooms, invitations, server settings and access are retained. Push to talk is optional and off by default. Reload meeting tabs after updating; everyone should leave and rejoin after a capacity change.
+
 
 = 0.2.5 =
 Back up the database before updating. Settings and rooms migrate to vwconf identifiers; frontend invitations and legacy app links stay supported. To roll back, restore both the database backup and previous plugin ZIP.

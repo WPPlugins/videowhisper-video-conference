@@ -5,7 +5,12 @@ function vwconf_access_mode(int $id): string {
     $mode = get_post_meta($id, '_vwconf_access', true);
     return in_array($mode, ['members', 'public', 'private'], true) ? $mode : (get_post_meta($id, '_vwconf_guests', true) === '1' ? 'public' : 'members');
 }
-function vwconf_access_policy(int $id): string { return hash('sha256', vwconf_access_mode($id) . ':' . get_post_meta($id, '_vwconf_access_key', true)); }
+function vwconf_access_policy(int $id): string {
+    $policy = [vwconf_access_mode($id), get_post_meta($id, '_vwconf_access_key', true), vwconf_access_settings()];
+    // Preserve existing credentials when the default four-person policy is unchanged.
+    if (vwconf_app_settings()['participants'] !== '4') $policy[] = vwconf_app_settings()['participants'];
+    return hash('sha256', wp_json_encode($policy));
+}
 function vwconf_request_key(): string {
     // A read-only room capability, not a state-changing request. It is checked server-side below.
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -13,7 +18,8 @@ function vwconf_request_key(): string {
 }
 function vwconf_can_join(WP_Post $meeting): bool {
     if ($meeting->post_type !== 'vwconf_meeting' || $meeting->post_status !== 'publish') return false;
-    if (current_user_can('edit_post', $meeting->ID)) return true;
+    if (vwconf_can_manage($meeting->ID)) return true;
+    if (!vwconf_site_allows(get_current_user_id())) return false;
     $mode = vwconf_access_mode($meeting->ID);
     if ($mode === 'members') return is_user_logged_in();
     if ($mode === 'public') return true;
@@ -31,14 +37,15 @@ function vwconf_meeting_url(WP_Post $meeting, bool $invite = false): string {
 function vwconf_register_meetings(): void {
     register_post_type('vwconf_meeting', [
         'labels' => ['name' => __('Video Conferences', 'videowhisper-video-conference'), 'singular_name' => __('Video Conference', 'videowhisper-video-conference'),
-            'add_new_item' => __('Add Video Conference', 'videowhisper-video-conference')],
+            'menu_name' => __('Video Conference', 'videowhisper-video-conference'), 'add_new_item' => __('Add Video Conference', 'videowhisper-video-conference')],
         // Custom authorization renders the frontend; generic public REST/search/archive discovery stays disabled.
         'public' => false, 'publicly_queryable' => true, 'exclude_from_search' => true, 'show_ui' => true, 'show_in_rest' => false,
         'rewrite' => ['slug' => 'conference', 'with_front' => false], 'has_archive' => false, 'menu_icon' => 'dashicons-video-alt2',
-        'supports' => ['title', 'editor', 'author'], 'capability_type' => 'post', 'map_meta_cap' => true,
+        'supports' => ['title', 'editor', 'author'], 'capability_type' => ['vwconf_meeting', 'vwconf_meetings'], 'map_meta_cap' => true, 'capabilities' => ['create_posts' => 'vwconf_create_meetings'],
     ]);
 }
-add_action('init', 'vwconf_register_meetings');
+// Register before the legacy migration updates posts or checks object capabilities.
+add_action('init', 'vwconf_register_meetings', 0);
 add_action('admin_init', function () {
     if (current_user_can('manage_options') && get_option('vwconf_rewrite_version') !== '1') {
         flush_rewrite_rules(false); update_option('vwconf_rewrite_version', '1', false);
@@ -47,7 +54,7 @@ add_action('admin_init', function () {
 add_action('template_redirect', function () {
     if (is_singular('vwconf_meeting')) vwconf_app(get_queried_object());
     $post = get_queried_object();
-    if ($post instanceof WP_Post && has_shortcode($post->post_content, 'videowhisper_conference')) {
+    if ($post instanceof WP_Post && (has_shortcode($post->post_content, 'videowhisper_conference') || has_shortcode($post->post_content, 'videowhisper_conference_manager'))) {
         // Cache-plugin interoperability flag: its established name must remain unchanged.
     // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
     if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
@@ -56,6 +63,7 @@ add_action('template_redirect', function () {
 });
 // Frontend routes must not turn private meeting content into generic archives, feeds or search results.
 add_action('pre_get_posts', function ($query) {
+    if ($query->get('vwconf_management_query') === true && vwconf_can_manage()) return;
     if (!is_admin() && in_array('vwconf_meeting', (array) $query->get('post_type'), true) && !$query->is_singular()) $query->set('post__in', [0]);
 });
 add_filter('oembed_response_data', function ($data, $post) { return $post->post_type === 'vwconf_meeting' ? false : $data; }, 10, 2);
@@ -96,10 +104,13 @@ add_action('save_post_vwconf_meeting', function ($id) {
 function vwconf_access_page(WP_Post $meeting): void {
     status_header($meeting->post_status === 'publish' ? (vwconf_access_mode($meeting->ID) === 'members' ? 401 : 403) : 404);
     $mode = vwconf_access_mode($meeting->ID);
+    $site_denied = !vwconf_site_allows(get_current_user_id());
+    if ($site_denied) status_header(is_user_logged_in() ? 403 : 401);
     $assets = plugin_dir_url(dirname(__DIR__) . '/videowhisper-video-conference.php') . 'assets/';
     wp_enqueue_style('vwconf-conference-access', $assets . 'conference.css', [], VWCONF_VERSION);
     ?><!doctype html><html <?php language_attributes(); ?>><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?php esc_html_e('Join conference', 'videowhisper-video-conference'); ?></title><?php wp_print_styles(['vwconf-conference-access']); ?></head><body><main class="vwc-access-page"><h1><?php esc_html_e('Join conference', 'videowhisper-video-conference'); ?></h1>
     <?php if ($meeting->post_status !== 'publish'): ?><p><?php esc_html_e('This meeting is not published. Ask its owner to publish it first.', 'videowhisper-video-conference'); ?></p>
+    <?php elseif ($site_denied): ?><p><?php esc_html_e('Site access rules restrict this conference. Sign in with an allowed account or contact the administrator.', 'videowhisper-video-conference'); ?></p><?php if (!is_user_logged_in()) { ?><a href="<?php echo esc_url(wp_login_url(vwconf_meeting_url($meeting))); ?>"><?php esc_html_e('Sign in to join', 'videowhisper-video-conference'); ?></a><?php } ?>
     <?php elseif ($mode === 'members'): ?><p><?php esc_html_e('This meeting requires a site account. Sign in, then open the invitation again.', 'videowhisper-video-conference'); ?></p><a href="<?php echo esc_url(wp_login_url(vwconf_meeting_url($meeting))); ?>"><?php esc_html_e('Sign in to join', 'videowhisper-video-conference'); ?></a>
     <?php else: ?><p><?php esc_html_e('This private room requires its access key. Open the complete invitation or enter the key from the meeting owner.', 'videowhisper-video-conference'); ?></p><form method="get" action="<?php echo esc_url(vwconf_meeting_url($meeting)); ?>"><?php
         $query = wp_parse_url(vwconf_meeting_url($meeting), PHP_URL_QUERY); $fields = []; wp_parse_str($query ?: '', $fields);
