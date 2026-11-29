@@ -1,30 +1,34 @@
-.vws-streaming-connect { max-width:960px; margin-top:20px; }
-.vws-streaming-connect .vws-connect-card { margin:20px 0; padding:20px; border:1px solid #c3c4c7; border-radius:6px; background:#fff; color:#1d2327; }
-.vws-streaming-connect .vws-connect-card > h3:first-child { margin-top:0; }
-.vws-streaming-connect .form-table { margin-top:0; }
-.vws-streaming-connect .form-table th { width:180px; }
-.vws-streaming-connect input:not([type=checkbox]):not([type=hidden]), .vws-streaming-connect select, .vws-streaming-connect textarea { width:100%; max-width:28em; box-sizing:border-box; }
-.vws-streaming-connect textarea { min-height:100px; }
-.vws-streaming-connect label, .vws-streaming-connect .description { line-height:1.6; }
-.vws-streaming-connect .vws-connect-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; }
-.vws-streaming-connect .vws-connect-actions .button { white-space:normal; height:auto; }
-.vws-streaming-connect .vws-connect-accounts { margin-bottom:20px; }
-.vws-streaming-connect .vws-connect-accounts th, .vws-streaming-connect .vws-connect-accounts td { vertical-align:middle; overflow-wrap:anywhere; }
-.vws-streaming-connect .vws-connect-accounts tr.vws-connect-site-account { background:#eef6fc; }
-.vws-streaming-connect .vws-connect-site-label { display:inline-block; margin:.15em .35em; padding:0 .55em; border:1px solid #8eb3d5; border-radius:4px; color:#17446c; }
-.vws-streaming-connect .vws-connect-detail { display:grid; grid-template-columns:minmax(10em,auto) minmax(0,1fr); gap:8px 16px; }
-.vws-streaming-connect .vws-connect-detail dt { font-weight:600; }
-.vws-streaming-connect .vws-connect-detail dd { margin:0; overflow-wrap:anywhere; }
-.vws-streaming-connect .vws-connect-footer { margin-top:24px; padding-top:16px; border-top:1px solid #c3c4c7; display:flex; flex-wrap:wrap; gap:8px 20px; }
-.vws-streaming-connect code { overflow-wrap:anywhere; }
+.vws-connect-shell { max-width:960px; margin-top:20px; }
+.vws-connect-shell .vws-connect-card { margin:20px 0; padding:20px; border:1px solid #c3c4c7; border-radius:6px; background:#fff; color:#1d2327; }
+.vws-connect-shell .vws-connect-card > h3:first-child { margin-top:0; }
+.vws-connect-shell .form-table { margin-top:0; }
+.vws-connect-shell .form-table th { width:180px; }
+.vws-connect-shell input:not([type=checkbox]):not([type=hidden]), .vws-connect-shell select, .vws-connect-shell textarea { width:100%; max-width:28em; box-sizing:border-box; }
+.vws-connect-shell textarea { min-height:100px; }
+.vws-connect-shell label, .vws-connect-shell .description { line-height:1.6; }
+.vws-connect-shell .vws-connect-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; }
+.vws-connect-shell .vws-connect-actions .button { white-space:normal; height:auto; }
+.vws-connect-shell .vws-connect-accounts { margin-bottom:20px; }
+.vws-connect-shell .vws-connect-accounts th, .vws-connect-shell .vws-connect-accounts td { vertical-align:middle; overflow-wrap:anywhere; }
+.vws-connect-shell .vws-connect-accounts tr.vws-connect-site-account { background:#eef6fc; }
+.vws-connect-shell .vws-connect-site-label { display:inline-block; margin:.15em .35em; padding:0 .55em; border:1px solid #8eb3d5; border-radius:4px; color:#17446c; }
+.vws-connect-shell .vws-connect-detail { display:grid; grid-template-columns:minmax(10em,auto) minmax(0,1fr); gap:8px 16px; }
+.vws-connect-shell .vws-connect-detail dt { font-weight:600; }
+.vws-connect-shell .vws-connect-detail dd { margin:0; overflow-wrap:anywhere; }
+.vws-connect-shell .vws-connect-footer { margin-top:24px; padding-top:16px; border-top:1px solid #c3c4c7; display:flex; flex-wrap:wrap; gap:8px 20px; }
+.vws-connect-shell code { overflow-wrap:anywhere; }
 @media(max-width:782px) {
- .vws-streaming-connect .vws-connect-card { padding:14px; }
- .vws-streaming-connect .form-table th { width:auto; padding-bottom:6px; }
- .vws-streaming-connect .form-table td { padding-top:0; }
- .vws-streaming-connect .vws-connect-accounts, .vws-streaming-connect .vws-connect-accounts tbody, .vws-streaming-connect .vws-connect-accounts tr, .vws-streaming-connect .vws-connect-accounts td { display:block; width:auto; }
- .vws-streaming-connect .vws-connect-accounts thead { display:none; }
- .vws-streaming-connect .vws-connect-accounts td { padding:10px; }
- .vws-streaming-connect .vws-connect-detail { grid-template-columns:1fr; }
- .vws-streaming-connect .vws-connect-detail dd { margin-bottom:6px; }
+ .vws-connect-shell .vws-connect-card { padding:14px; }
+ .vws-connect-shell .form-table th { width:auto; padding-bottom:6px; }
+ .vws-connect-shell .form-table td { padding-top:0; }
+ .vws-connect-shell .vws-connect-accounts, .vws-connect-shell .vws-connect-accounts tbody, .vws-connect-shell .vws-connect-accounts tr, .vws-connect-shell .vws-connect-accounts td { display:block; width:auto; }
+ .vws-connect-shell .vws-connect-accounts thead { display:none; }
+ .vws-connect-shell .vws-connect-accounts td { padding:10px; }
+ .vws-connect-shell .vws-connect-detail { grid-template-columns:1fr; }
+ .vws-connect-shell .vws-connect-detail dd { margin-bottom:6px; }
 }
-.vws-streaming-connect .vws-connect-choices label { display:block; margin-bottom:.45em; }
+.vws-connect-shell .vws-connect-choices label { display:block; margin-bottom:.45em; }
+.vws-connect-shell .nav-tab-wrapper { display:flex; flex-wrap:wrap; gap:4px; }
+.vws-connect-shell .nav-tab { margin:0; }
+.vws-connect-shell .vws-connect-card .form-table textarea { max-width:42em; }
+.vws-connect-shell .vws-connect-card fieldset { min-width:0; }

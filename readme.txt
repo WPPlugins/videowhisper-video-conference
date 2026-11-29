@@ -4,7 +4,7 @@ Tags: video conference, webrtc, meetings, video chat
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.7.7.1
+Stable tag: 0.7.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -83,7 +83,7 @@ The plugin is internationalized with the videowhisper-video-conference text doma
 = Source and build =
 
 The exact human-readable client source, dependency lockfile and build tools for this release are available at:
-https://github.com/videowhisper/WebRTC-Video-Conference/tree/ecc14113ce4f75689865c71237918c9ec756dc65
+https://github.com/videowhisper/WebRTC-Video-Conference/tree/abecda24d0d84995c505f5ee6d6d2cc404656ea5
 
 With Node.js22+ and Python3, run npm ci and npm run build from that source tree. WordPress outputs are dist-wordpress/assets/conference.js and conference.css. To build the First call setup bundle, run `node scripts/wordpress-setup-build.mjs dist-wordpress/assets/setup.js`. Copy all three files to this plugin's assets directory. PHP source is included directly in this plugin. Installed packages exclude development source, tests and translation catalogs.
 
@@ -126,6 +126,9 @@ Yes, after an operator reviews and enables the additive /conference namespace. E
 No. Settings and meetings are retained on deactivation and deletion. Remove them deliberately through WordPress before deleting the plugin if desired.
 
 == Changelog ==
+
+= 0.7.8 =
+* Use the shared Connect forms for optional streaming account setup and private support review.
 
 = 0.7.7.1 =
 * Update the reviewed WordPress 7.2 compatibility metadata.

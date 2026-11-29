@@ -2,7 +2,7 @@
 /**
  * Plugin Name: VideoWhisper Video Conference
  * Description: Small group WebRTC video meetings with push to talk, chat, screen sharing and optional turnkey streaming setup.
- * Version: 0.7.7.1
+ * Version: 0.7.8
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: VideoWhisper.com
@@ -12,7 +12,7 @@
  * Text Domain: videowhisper-video-conference
  */
 if (!defined('ABSPATH')) exit;
-define('VWCONF_VERSION', '0.7.7.1');
+define('VWCONF_VERSION', '0.7.8');
 require_once __DIR__ . '/includes/tickets.php';
 
 function vwconf_settings(): array { return (array) get_option('vwconf_settings', []); }
