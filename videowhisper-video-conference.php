@@ -2,7 +2,7 @@
 /**
  * Plugin Name: VideoWhisper Video Conference
  * Description: Small group WebRTC video meetings with push to talk, chat, screen sharing and optional turnkey streaming setup.
- * Version: 0.7.8
+ * Version: 0.7.9
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: VideoWhisper.com
@@ -12,7 +12,8 @@
  * Text Domain: videowhisper-video-conference
  */
 if (!defined('ABSPATH')) exit;
-define('VWCONF_VERSION', '0.7.8');
+define('VWCONF_VERSION', '0.7.9');
+define('VWCONF_EXTENSION_API', 1);
 require_once __DIR__ . '/includes/tickets.php';
 
 function vwconf_settings(): array { return (array) get_option('vwconf_settings', []); }
@@ -51,14 +52,25 @@ add_action('admin_init', function () {
 function vwconf_settings_page(): void {
     if (!current_user_can('manage_options')) return;
     $settings = vwconf_settings();
+    $tabs = ['settings' => __('Manual server settings', 'videowhisper-video-conference'), 'setup' => __('First call', 'videowhisper-video-conference'), 'connect' => __('VideoWhisper connection', 'videowhisper-video-conference'), 'app' => __('App', 'videowhisper-video-conference'), 'access' => __('Access', 'videowhisper-video-conference'), 'pages' => __('Pages', 'videowhisper-video-conference')];
+    $extensions = [];
+    /** Add settings tabs without replacing the native ones. Register each tab's Settings API group on admin_init. */
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Public VideoWhisper extension API.
+    foreach ((array) apply_filters('videowhisper_conference_settings_tabs_v1', []) as $key => $descriptor) {
+        if (!is_string($key) || !preg_match('/\A[a-z][a-z0-9_-]{0,39}\z/', $key) || isset($tabs[$key]) || !is_array($descriptor) || !is_string($descriptor['label'] ?? null) || trim($descriptor['label']) === '' || !is_callable($descriptor['render'] ?? null)) continue;
+        $tabs[$key] = $descriptor['label'];
+        $extensions[$key] = $descriptor['render'];
+    }
     echo '<div class="wrap"><h1>' . esc_html__('Video Conference settings', 'videowhisper-video-conference') . '</h1>';
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only allowlisted tab selection.
-    $tab = isset($_GET['tab']) && is_string($_GET['tab']) && in_array($_GET['tab'], ['settings', 'setup', 'connect', 'app', 'access', 'pages'], true) ? sanitize_key(wp_unslash($_GET['tab'])) : 'settings';
+    $requested = isset($_GET['tab']) && is_string($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : '';
+    $tab = isset($tabs[$requested]) ? $requested : 'settings';
     echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('Conference settings tabs', 'videowhisper-video-conference') . '">';
-    foreach (['settings' => __('Manual server settings', 'videowhisper-video-conference'), 'setup' => __('First call', 'videowhisper-video-conference'), 'connect' => __('VideoWhisper connection', 'videowhisper-video-conference'), 'app' => __('App', 'videowhisper-video-conference'), 'access' => __('Access', 'videowhisper-video-conference'), 'pages' => __('Pages', 'videowhisper-video-conference')] as $key => $label) {
-        echo '<a class="nav-tab ' . ($tab === $key ? 'nav-tab-active' : '') . '" href="' . esc_url(add_query_arg(['post_type' => 'vwconf_meeting', 'page' => 'vwconf-settings', 'tab' => $key], admin_url('edit.php'))) . '">' . esc_html($label) . '</a>';
+    foreach ($tabs as $key => $label) {
+        echo '<a class="nav-tab' . ($tab === $key ? ' nav-tab-active" aria-current="page"' : '"') . ' href="' . esc_url(add_query_arg(['post_type' => 'vwconf_meeting', 'page' => 'vwconf-settings', 'tab' => $key], admin_url('edit.php'))) . '">' . esc_html($label) . '</a>';
     }
     echo '</nav>';
+    if (isset($extensions[$tab])) { $extensions[$tab](); echo '</div>'; return; }
     if ($tab === 'setup') { vwconf_setup_tab(); echo '</div>'; return; }
     if ($tab === 'connect') { \VWCONF\StreamingConnect\Connection::render(); echo '</div>'; return; }
     if ($tab === 'access') { vwconf_access_tab(); echo '</div>'; return; }
@@ -117,6 +129,26 @@ add_action('rest_api_init', function () {
         $response = new WP_REST_Response($result); $response->header('Cache-Control', 'no-store, private'); return $response;
     }]);
 });
+function vwconf_app_asset_url($url, string $extension): bool {
+    $base = trailingslashit(plugins_url());
+    if (!is_string($url) || strlen($url) > 2048 || !str_starts_with($url, $base) || !preg_match('#\Ahttps?://#i', $base)) return false;
+    $path = substr($url, strlen($base));
+    return str_ends_with($path, '.' . $extension) && preg_match('#\A[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)+\z#', $path) === 1;
+}
+function vwconf_select_app(): array {
+    $base = plugin_dir_url(__FILE__) . 'assets/';
+    $fallback = ['script_url' => $base . 'conference.js', 'style_url' => $base . 'conference.css', 'version' => VWCONF_VERSION];
+    /**
+     * Select a compatible, local browser app after the host authorizes the room.
+     *
+     * @param array $assets Required script_url, style_url and version. Optional app_options contains public presentation data.
+     * @param array $context Versioned app and configuration identity. Contains no meeting information or credentials.
+     */
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Public VideoWhisper extension API.
+    $assets = apply_filters('videowhisper_conference_app_assets_v1', $fallback, ['schema' => VWCONF_EXTENSION_API, 'app' => 'web-conference', 'config_contract' => 1]);
+    if (!is_array($assets) || !is_string($assets['version'] ?? null) || !preg_match('/\A[A-Za-z0-9._-]{1,100}\z/', $assets['version']) || !vwconf_app_asset_url($assets['script_url'] ?? null, 'js') || !vwconf_app_asset_url($assets['style_url'] ?? null, 'css')) return $fallback;
+    return $assets;
+}
 function vwconf_app($meeting = null): void {
     // Cache-plugin interoperability flag: its established name must remain unchanged.
     // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
@@ -150,11 +182,12 @@ function vwconf_app($meeting = null): void {
     require __DIR__ . '/includes/labels.php'; $config['labels'] = vwconf_labels();
     /** Change presentation settings only; authorization is always derived by the host callback. */
     $config = apply_filters('vwconf_client_config', $config, $meeting);
-    $assets = plugin_dir_url(__FILE__) . 'assets/';
+    $assets = vwconf_select_app();
+    if (isset($assets['app_options']) && is_array($assets['app_options'])) $config['appOptions'] = $assets['app_options'];
     header('X-Content-Type-Options: nosniff');
-    wp_enqueue_style('vwconf-conference', $assets . 'conference.css', [], VWCONF_VERSION);
+    wp_enqueue_style('vwconf-conference', $assets['style_url'], [], $assets['version']);
     wp_register_script('vwconf-config', false, [], VWCONF_VERSION, true);
-    wp_enqueue_script('vwconf-conference', $assets . 'conference.js', ['wp-element', 'vwconf-config'], VWCONF_VERSION, true);
+    wp_enqueue_script('vwconf-conference', $assets['script_url'], ['wp-element', 'vwconf-config'], $assets['version'], true);
     wp_add_inline_script('vwconf-config', 'window.videowhisperConfig=' . wp_json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';', 'before');
     add_filter('script_loader_tag', static function ($tag, $handle, $src) {
         return $handle === 'vwconf-conference' ? wp_get_script_tag(['type' => 'module', 'src' => $src, 'id' => 'vwconf-conference-js']) : $tag;

@@ -4,7 +4,7 @@ Tags: video conference, webrtc, meetings, video chat
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.7.8
+Stable tag: 0.7.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,12 @@ setup.js: 754127475e65b9a127b3fb322526ad76e22fc91c09ca62f85d32fe8f8731eb7f
 
 React is supplied by WordPress core through wp-element; it is not bundled a second time. PHP source is included directly in this plugin. No runtime executable assets are downloaded from GitHub or another CDN.
 
+### Local extension hooks
+
+Installed plugins can filter `videowhisper_conference_app_assets_v1` to supply a compatible local script and stylesheet after room authorization. Return `script_url`, `style_url` and `version`, with optional public presentation data in `app_options`. URLs must be under the WordPress plugins URL. The app receives the same `window.videowhisperConfig`, root element and WordPress React dependency. The filter's second argument identifies the `web-conference` app and its versioned configuration contract.
+
+Use `videowhisper_conference_settings_tabs_v1` to append an administrator-only settings tab. Provide a unique tab key with `label` and `render` entries and register any options separately with the WordPress Settings API. Room access, consent and signaling authorization remain the host plugin's responsibility.
+
 == Frontend room management ==
 
 Under Settings > Access select roles that may create/manage their own rooms, roles that may manage all conference rooms, and site-wide joining eligibility. Private invitation keys never bypass site role restrictions. Users with Manage Options retain administrative management. Access changes invalidate previously issued join credentials but do not end an already established peer media session.
@@ -126,6 +132,10 @@ Yes, after an operator reviews and enables the additive /conference namespace. E
 No. Settings and meetings are retained on deactivation and deletion. Remove them deliberately through WordPress before deleting the plugin if desired.
 
 == Changelog ==
+
+= 0.7.9 =
+
+* Document local extension hooks for installed meeting interfaces and conference settings tabs.
 
 = 0.7.8 =
 * Use the shared Connect forms for optional streaming account setup and private support review.
