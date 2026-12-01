@@ -27,6 +27,45 @@ function vwconf_booking_binding(int $meeting): array {
     return is_array($binding) ? $binding : [];
 }
 
+/** Create a members-only room on behalf of the current companion dashboard user. */
+function vwconf_create_session_room_v1(string $title, string $slug, ?int $ends) {
+    if (!vwconf_can_manage() || !current_user_can('publish_vwconf_meetings')) return new WP_Error('vwconf_denied');
+    $settings = vwconf_settings();
+    if (empty($settings['socket']) || empty($settings['account']) || empty($settings['token'])) return new WP_Error('vwconf_unconfigured');
+    $meta = ['_vwconf_access' => 'members', '_vwconf_guests' => '0', '_vwconf_companion_room' => '1'];
+    if ($ends !== null) $meta['_vwconf_session_end'] = $ends;
+    return wp_insert_post(wp_slash([
+        'post_title' => $title, 'post_name' => $slug, 'post_type' => 'vwconf_meeting', 'post_status' => 'draft',
+        'post_author' => get_current_user_id(), 'meta_input' => $meta,
+    ]), true);
+}
+
+/** Prepare a native booking binding before the companion publishes the room. */
+function vwconf_prepare_session_booking_v1(int $id, string $occurrence, int $page): int {
+    $post = get_post($id);
+    if (!$post || $post->post_type !== 'vwconf_meeting' || (int) $post->post_author !== get_current_user_id() ||
+        $post->post_status !== 'draft' || !vwconf_can_manage($id) || !vwconf_booking_available() ||
+        !Integration::event_url_v1($occurrence, $page)) return 0;
+    $profile = vwconf_booking_profile($id);
+    $binding = ['occurrence' => $occurrence, 'page' => $page, 'host' => get_current_user_id(), 'resource' => 'ppv-conference:' . $id] + $profile;
+    update_post_meta($id, '_vwconf_booking', $binding);
+    update_post_meta($id, '_vwconf_booking_occurrence', $occurrence);
+    return vwconf_booking_binding($id) === $binding && get_post_meta($id, '_vwconf_booking_occurrence', true) === $occurrence
+        ? $profile['participants'] - 1 : 0;
+}
+
+function vwconf_session_remaining(int $id): ?int {
+    if (!metadata_exists('post', $id, '_vwconf_session_end')) return null;
+    $ends = (int) get_post_meta($id, '_vwconf_session_end', true);
+    return $ends ? max(0, $ends - time()) : HOUR_IN_SECONDS;
+}
+
+function vwconf_companion_access(int $id, int $member, ?array $revision = null): bool {
+    if (!get_post_meta($id, '_vwconf_companion_room', true)) return true;
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Public companion authorization contract.
+    return true === apply_filters('videowhisper_conference_companion_access_v1', false, $id, $member, $revision);
+}
+
 function vwconf_booking_form(WP_Post $meeting): string {
     if ($meeting->post_status !== 'publish' || (int) $meeting->post_author !== get_current_user_id() || !vwconf_can_manage($meeting->ID)) return '';
     $binding = vwconf_booking_binding($meeting->ID);
@@ -117,7 +156,7 @@ function vwconf_booking_seat(WP_Post $meeting, array $binding, int $member, int 
         (int) $meeting->post_author !== ($binding['host'] ?? null)) return null;
     $profile = vwconf_booking_profile($meeting->ID);
     if ($profile['version'] !== $binding['version'] || $profile['participants'] < $binding['participants']) return null;
-    if (!Integration::event_resource_matches_v1($binding['occurrence'], 'conference:' . $meeting->ID, $binding['participants'] - 1)) return null;
+    if (!Integration::event_resource_matches_v1($binding['occurrence'], $binding['resource'] ?? 'conference:' . $meeting->ID, $binding['participants'] - 1)) return null;
     $seat = Integration::event_admission_for_v1($binding['occurrence'], $member, $revision, $seat_revision);
     if (is_wp_error($seat) || $seat['capacity'] >= $binding['participants']) return null;
     $role = $seat['role'] === 'host' ? 'host' : 'guest';
@@ -159,10 +198,25 @@ function vwconf_booking_check(): void {
     // phpcs:enable WordPress.Security.NonceVerification.Missing
     $post = $id ? get_post($id) : null;
     $binding = $post ? vwconf_booking_binding($id) : [];
-    $seat = $binding && vwconf_request_is('post') && wp_verify_nonce($nonce, vwconf_booking_nonce($id, $rev, $sr))
-        ? vwconf_booking_seat($post, $binding, get_current_user_id(), $rev, $sr) : null;
+    $valid = $post && $post->post_type === 'vwconf_meeting' && vwconf_request_is('post') &&
+        wp_verify_nonce($nonce, vwconf_booking_nonce($id, $rev, $sr)) &&
+        vwconf_companion_access($id, get_current_user_id(), $binding ? [$rev, $sr] : null);
+    if ($valid && !$binding && !$rev && !$sr && vwconf_can_join($post)) {
+        $seconds = vwconf_session_remaining($id);
+        if ($seconds) {
+            vwconf_companion_activity($id);
+            wp_send_json_success(['milliseconds' => min(5000, $seconds * 1000)]);
+        }
+    }
+    $seat = $valid && $binding ? vwconf_booking_seat($post, $binding, get_current_user_id(), $rev, $sr) : null;
     if (!$seat) wp_send_json_error(null, 403);
+    if ($seat['conference_role'] === 'host') vwconf_companion_activity($id);
     wp_send_json_success(['milliseconds' => max(0, min(5000, (int) floor($seat['end_utc'] * 1000 - microtime(true) * 1000)))]);
+}
+function vwconf_companion_activity(int $id): void {
+    if (!get_post_meta($id, '_vwconf_companion_room', true)) return;
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Public companion activity notification.
+    do_action('videowhisper_conference_companion_activity_v1', $id, get_current_user_id());
 }
 add_action('wp_ajax_vwconf_booking_check', 'vwconf_booking_check');
 add_action('wp_ajax_nopriv_vwconf_booking_check', 'vwconf_booking_check');

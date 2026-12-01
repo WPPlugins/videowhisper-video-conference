@@ -2,7 +2,7 @@
 /**
  * Plugin Name: VideoWhisper Video Conference
  * Description: Small group WebRTC video meetings with push to talk, chat, screen sharing and optional turnkey streaming setup.
- * Version: 0.8.0
+ * Version: 0.8.1
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: VideoWhisper.com
@@ -12,7 +12,7 @@
  * Text Domain: videowhisper-video-conference
  */
 if (!defined('ABSPATH')) exit;
-define('VWCONF_VERSION', '0.8.0');
+define('VWCONF_VERSION', '0.8.1');
 define('VWCONF_EXTENSION_API', 1);
 require_once __DIR__ . '/includes/tickets.php';
 
@@ -122,11 +122,13 @@ add_action('rest_api_init', function () {
             $id = preg_match('/^([1-9][0-9]*)(_B)?$/D', $room_suffix, $parts) ? (int) $parts[1] : 0;
             $booked_room = isset($parts[2]);
             $meeting = $id ? get_post($id) : null;
-            if (!$meeting || $meeting->post_type !== 'vwconf_meeting' || $meeting->post_status !== 'publish' || !hash_equals(vwconf_access_policy($id), $result['conference']['policy'] ?? '')) $result = ['login' => false];
+            if (!$meeting || $meeting->post_type !== 'vwconf_meeting' || $meeting->post_status !== 'publish' ||
+                vwconf_session_remaining($id) === 0 || !hash_equals(vwconf_access_policy($id), $result['conference']['policy'] ?? '')) $result = ['login' => false];
             if (!empty($result['login'])) {
                 // Signed claims cannot retain host privileges after WordPress revokes them.
                 $member_id = preg_match('/^Member_([1-9][0-9]*)$/D', $input['user'], $member) ? (int) $member[1] : 0;
-                $claim = $booked_room === (bool) vwconf_booking_binding($id) && vwconf_claim_allowed($meeting, $member_id, $result['conference']['role'])
+                $claim = $booked_room === (bool) vwconf_booking_binding($id) && vwconf_claim_allowed($meeting, $member_id, $result['conference']['role']) &&
+                    vwconf_companion_access($id, $member_id, $result['conference']['booking'] ?? null)
                     ? vwconf_booking_callback($meeting, $result['conference'], $member_id) : null;
                 $result = $claim ? ['login' => true, 'conference' => $claim] : ['login' => false];
                 if ($claim && $booked_room) $result['site'] = trailingslashit(home_url());
@@ -168,6 +170,11 @@ function vwconf_app($meeting = null): void {
     if (!vwconf_can_join($meeting)) vwconf_access_page($meeting);
     $booking = vwconf_booking_binding($meeting->ID);
     $seat = $booking ? vwconf_booking_admission_page($meeting, $booking) : null;
+    if (!vwconf_companion_access($meeting->ID, get_current_user_id())) {
+        status_header(403); exit(esc_html__('This meeting is unavailable for this account.', 'videowhisper-video-conference'));
+    }
+    $remaining = vwconf_session_remaining($meeting->ID);
+    if ($remaining === 0) { status_header(410); exit(esc_html__('This meeting has ended.', 'videowhisper-video-conference')); }
     $settings = vwconf_settings();
     if (empty($settings['socket']) || empty($settings['account']) || empty($settings['token'])) { status_header(503); exit(esc_html__('Ask the administrator to configure the conference server.', 'videowhisper-video-conference')); }
     nocache_headers(); header('Cache-Control: no-store, private, max-age=0'); header('Referrer-Policy: no-referrer'); header('X-Robots-Tag: noindex, nofollow');
@@ -183,7 +190,7 @@ function vwconf_app($meeting = null): void {
     $user = is_user_logged_in() ? 'Member_' . get_current_user_id() : 'Guest_' . substr(hash('sha256', $proof), 0, 24);
     $room = vwconf_room($meeting->ID) . ($seat ? '_B' : '');
     $revisions = $seat ? [$seat['event_revision'], $seat['seat_revision']] : [];
-    $expires = $seat ? min($seat['end_utc'], time() + HOUR_IN_SECONDS) : 0;
+    $expires = $seat ? min($seat['end_utc'], time() + HOUR_IN_SECONDS) : ($remaining === null ? 0 : time() + min($remaining, HOUR_IN_SECONDS));
     $pin = VWCONF_Tickets::issue(wp_salt('auth'), $settings['account'], $user, $room, $role,
         (int) vwconf_app_settings()['participants'], $expires, vwconf_access_policy($meeting->ID), $revisions);
     $config = VWCONF_Tickets::config($settings['socket'], $settings['account'], $user, $pin, $room, get_the_title($meeting));
@@ -194,13 +201,14 @@ function vwconf_app($meeting = null): void {
     require __DIR__ . '/includes/labels.php'; $config['labels'] = vwconf_labels();
     /** Change presentation settings only; authorization is always derived by the host callback. */
     $config = apply_filters('vwconf_client_config', $config, $meeting);
-    if ($seat) {
-        $config['conference']['maxParticipants'] = $booking['participants'];
+    if ($seat || $remaining !== null) {
+        if ($seat) $config['conference']['maxParticipants'] = $booking['participants'];
+        $lease_revision = $revisions ?: [0, 0];
         $config['booking'] = ['url' => admin_url('admin-ajax.php'), 'meeting' => $meeting->ID,
-            'revision' => $revisions[0], 'seat' => $revisions[1], 'nonce' => wp_create_nonce(vwconf_booking_nonce($meeting->ID, ...$revisions)),
-            'ended' => __('The booked conference ended or your reservation changed.', 'videowhisper-video-conference')];
+            'revision' => $lease_revision[0], 'seat' => $lease_revision[1], 'nonce' => wp_create_nonce(vwconf_booking_nonce($meeting->ID, ...$lease_revision)),
+            'ended' => $seat ? __('The booked conference ended or your reservation changed.', 'videowhisper-video-conference') : __('This meeting has ended.', 'videowhisper-video-conference')];
     }
-    $assets = vwconf_select_app((bool) $seat);
+    $assets = vwconf_select_app((bool) $seat || $remaining !== null);
     if (isset($assets['app_options']) && is_array($assets['app_options'])) $config['appOptions'] = $assets['app_options'];
     header('X-Content-Type-Options: nosniff');
     wp_enqueue_style('vwconf-conference', $assets['style_url'], [], $assets['version']);

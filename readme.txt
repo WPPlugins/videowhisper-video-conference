@@ -4,7 +4,7 @@ Tags: video conference, webrtc, meetings, video chat
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.8.0
+Stable tag: 0.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -125,6 +125,11 @@ Attendees sign in and reserve a seat. They open the conference from My Bookings 
 
 == Frequently Asked Questions ==
 
+= Can Paid Videochat performers schedule a conference? =
+
+With Paid Videochat 8.1.4.8 and Appointment Booking 0.14.0 or later, eligible performers can choose Video Conference from **Performer Dashboard → Meeting sessions**. They select a published registration page, share the registration link and manage reservations in the same dashboard. The four-person room has one place for the host and three attendee seats. Active access ends after individual seat cancellation, event cancellation or the scheduled end in the supplied app.
+
+
 = Can I configure the meeting interface? =
 
 The App tab lets administrators choose initial layout, panel, appearance and media defaults, a participant limit of two to four, screen sharing button visibility and shortcode height. Participants still consent before joining and can adjust their controls. Saved browser appearance takes priority. Everyone should leave and rejoin after a capacity change. Screen sharing visibility is a presentation setting, not a server access rule.
@@ -140,6 +145,10 @@ Yes, after an operator reviews and enables the additive /conference namespace. E
 No. Settings and meetings are retained on deactivation and deletion. Remove them deliberately through WordPress before deleting the plugin if desired.
 
 == Changelog ==
+
+= 0.8.1 =
+* Offer free scheduled Conference reservations from the Paid Videochat Performer Dashboard.
+* Keep the signed room capacity, named admission and access cutoff when a host cancels an event or an individual seat.
 
 = 0.8.0 =
 * Connect a free Appointment Booking event from a published room in My conferences.
