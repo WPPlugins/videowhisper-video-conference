@@ -96,9 +96,10 @@ function vwconf_management_shortcode(): string {
     <section class="vwconf-manager"><h2><?php esc_html_e('My conferences', 'videowhisper-video-conference'); ?></h2>
     <?php // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Allowlisted read-only operation status.
     $result = isset($_GET['vwconf_result']) && is_string($_GET['vwconf_result']) ? sanitize_key(wp_unslash($_GET['vwconf_result'])) : '';
-    $messages = ['saved' => __('Conference saved.', 'videowhisper-video-conference'), 'trashed' => __('Conference moved to Trash.', 'videowhisper-video-conference'), 'conflict' => __('This conference changed. Reload the page before editing it again.', 'videowhisper-video-conference'), 'failed' => __('The request could not be completed. Check your permissions, reload the page and retry.', 'videowhisper-video-conference')];
+    $messages = ['booking_saved' => __('Conference reservations connected.', 'videowhisper-video-conference'), 'booking_failed' => __('Reservations could not be connected. Check event ownership, attendee capacity, and the registration page.', 'videowhisper-video-conference'), 'saved' => __('Conference saved.', 'videowhisper-video-conference'), 'trashed' => __('Conference moved to Trash.', 'videowhisper-video-conference'), 'conflict' => __('This conference changed. Reload the page before editing it again.', 'videowhisper-video-conference'), 'failed' => __('The request could not be completed. Check your permissions, reload the page and retry.', 'videowhisper-video-conference')];
     if (isset($messages[$result])) echo '<p role="status">' . esc_html($messages[$result]) . '</p>';
     echo vwconf_management_form($edit); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper escapes each field and generates native nonces.
+    if ($edit) echo vwconf_booking_form($edit); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The form escapes its dynamic values.
     if ($edit && vwconf_frontend_management_url()) echo '<p><a href="' . esc_url(vwconf_frontend_management_url()) . '">' . esc_html__('Create another conference', 'videowhisper-video-conference') . '</a></p>';
     foreach ($query->posts as $meeting) {
         if (!vwconf_can_manage($meeting->ID)) continue;

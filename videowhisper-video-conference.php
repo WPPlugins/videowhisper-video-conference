@@ -2,7 +2,7 @@
 /**
  * Plugin Name: VideoWhisper Video Conference
  * Description: Small group WebRTC video meetings with push to talk, chat, screen sharing and optional turnkey streaming setup.
- * Version: 0.7.9
+ * Version: 0.8.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: VideoWhisper.com
@@ -12,7 +12,7 @@
  * Text Domain: videowhisper-video-conference
  */
 if (!defined('ABSPATH')) exit;
-define('VWCONF_VERSION', '0.7.9');
+define('VWCONF_VERSION', '0.8.0');
 define('VWCONF_EXTENSION_API', 1);
 require_once __DIR__ . '/includes/tickets.php';
 
@@ -23,6 +23,7 @@ require_once __DIR__ . '/includes/access.php';
 require_once __DIR__ . '/includes/app-settings.php';
 require_once __DIR__ . '/includes/meetings.php';
 require_once __DIR__ . '/includes/management.php';
+require_once __DIR__ . '/includes/booking.php';
 require_once __DIR__ . '/includes/admin.php';
 require_once __DIR__ . '/includes/connect.php';
 require_once __DIR__ . '/includes/setup.php';
@@ -117,13 +118,18 @@ add_action('rest_api_init', function () {
         } elseif (!empty($result['login'])) {
             $prefix = 'WP_' . substr(hash('sha256', home_url('/')), 0, 16) . '_';
             $room = $result['conference']['room'];
-            $id = str_starts_with($room, $prefix) ? absint(substr($room, strlen($prefix))) : 0;
-            $meeting = $id && $room === vwconf_room($id) ? get_post($id) : null;
+            $room_suffix = str_starts_with($room, $prefix) ? substr($room, strlen($prefix)) : '';
+            $id = preg_match('/^([1-9][0-9]*)(_B)?$/D', $room_suffix, $parts) ? (int) $parts[1] : 0;
+            $booked_room = isset($parts[2]);
+            $meeting = $id ? get_post($id) : null;
             if (!$meeting || $meeting->post_type !== 'vwconf_meeting' || $meeting->post_status !== 'publish' || !hash_equals(vwconf_access_policy($id), $result['conference']['policy'] ?? '')) $result = ['login' => false];
             if (!empty($result['login'])) {
                 // Signed claims cannot retain host privileges after WordPress revokes them.
                 $member_id = preg_match('/^Member_([1-9][0-9]*)$/D', $input['user'], $member) ? (int) $member[1] : 0;
-                if (!vwconf_claim_allowed($meeting, $member_id, $result['conference']['role'])) $result = ['login' => false];
+                $claim = $booked_room === (bool) vwconf_booking_binding($id) && vwconf_claim_allowed($meeting, $member_id, $result['conference']['role'])
+                    ? vwconf_booking_callback($meeting, $result['conference'], $member_id) : null;
+                $result = $claim ? ['login' => true, 'conference' => $claim] : ['login' => false];
+                if ($claim && $booked_room) $result['site'] = trailingslashit(home_url());
             }
         }
         $response = new WP_REST_Response($result); $response->header('Cache-Control', 'no-store, private'); return $response;
@@ -135,9 +141,10 @@ function vwconf_app_asset_url($url, string $extension): bool {
     $path = substr($url, strlen($base));
     return str_ends_with($path, '.' . $extension) && preg_match('#\A[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)+\z#', $path) === 1;
 }
-function vwconf_select_app(): array {
+function vwconf_select_app(bool $booked = false): array {
     $base = plugin_dir_url(__FILE__) . 'assets/';
     $fallback = ['script_url' => $base . 'conference.js', 'style_url' => $base . 'conference.css', 'version' => VWCONF_VERSION];
+    if ($booked) return $fallback;
     /**
      * Select a compatible, local browser app after the host authorizes the room.
      *
@@ -159,10 +166,12 @@ function vwconf_app($meeting = null): void {
     nocache_headers(); header('Cache-Control: no-store, private, max-age=0'); header('Referrer-Policy: no-referrer'); header('X-Robots-Tag: noindex, nofollow');
     if (!$meeting || $meeting->post_type !== 'vwconf_meeting') { status_header(404); exit(esc_html__('This meeting does not exist. Check the invitation link.', 'videowhisper-video-conference')); }
     if (!vwconf_can_join($meeting)) vwconf_access_page($meeting);
+    $booking = vwconf_booking_binding($meeting->ID);
+    $seat = $booking ? vwconf_booking_admission_page($meeting, $booking) : null;
     $settings = vwconf_settings();
     if (empty($settings['socket']) || empty($settings['account']) || empty($settings['token'])) { status_header(503); exit(esc_html__('Ask the administrator to configure the conference server.', 'videowhisper-video-conference')); }
     nocache_headers(); header('Cache-Control: no-store, private, max-age=0'); header('Referrer-Policy: no-referrer'); header('X-Robots-Tag: noindex, nofollow');
-    $role = current_user_can('edit_post', $meeting->ID) ? 'host' : 'guest';
+    $role = $seat['conference_role'] ?? (current_user_can('edit_post', $meeting->ID) ? 'host' : 'guest');
     // A signed HttpOnly session cookie gives guests a stable identity across reloads without trusting user input.
     $cookie = 'vwconf_guest_' . get_current_blog_id();
     $proof = isset($_COOKIE[$cookie]) ? sanitize_text_field(wp_unslash($_COOKIE[$cookie])) : '';
@@ -172,8 +181,11 @@ function vwconf_app($meeting = null): void {
         setcookie($cookie, $proof, ['expires' => 0, 'path' => '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax']);
     }
     $user = is_user_logged_in() ? 'Member_' . get_current_user_id() : 'Guest_' . substr(hash('sha256', $proof), 0, 24);
-    $room = vwconf_room($meeting->ID);
-    $pin = VWCONF_Tickets::issue(wp_salt('auth'), $settings['account'], $user, $room, $role, (int) vwconf_app_settings()['participants'], 0, vwconf_access_policy($meeting->ID));
+    $room = vwconf_room($meeting->ID) . ($seat ? '_B' : '');
+    $revisions = $seat ? [$seat['event_revision'], $seat['seat_revision']] : [];
+    $expires = $seat ? min($seat['end_utc'], time() + HOUR_IN_SECONDS) : 0;
+    $pin = VWCONF_Tickets::issue(wp_salt('auth'), $settings['account'], $user, $room, $role,
+        (int) vwconf_app_settings()['participants'], $expires, vwconf_access_policy($meeting->ID), $revisions);
     $config = VWCONF_Tickets::config($settings['socket'], $settings['account'], $user, $pin, $room, get_the_title($meeting));
     $config = vwconf_app_config($config);
     $config['inviteUrl'] = vwconf_meeting_url($meeting, true);
@@ -182,7 +194,13 @@ function vwconf_app($meeting = null): void {
     require __DIR__ . '/includes/labels.php'; $config['labels'] = vwconf_labels();
     /** Change presentation settings only; authorization is always derived by the host callback. */
     $config = apply_filters('vwconf_client_config', $config, $meeting);
-    $assets = vwconf_select_app();
+    if ($seat) {
+        $config['conference']['maxParticipants'] = $booking['participants'];
+        $config['booking'] = ['url' => admin_url('admin-ajax.php'), 'meeting' => $meeting->ID,
+            'revision' => $revisions[0], 'seat' => $revisions[1], 'nonce' => wp_create_nonce(vwconf_booking_nonce($meeting->ID, ...$revisions)),
+            'ended' => __('The booked conference ended or your reservation changed.', 'videowhisper-video-conference')];
+    }
+    $assets = vwconf_select_app((bool) $seat);
     if (isset($assets['app_options']) && is_array($assets['app_options'])) $config['appOptions'] = $assets['app_options'];
     header('X-Content-Type-Options: nosniff');
     wp_enqueue_style('vwconf-conference', $assets['style_url'], [], $assets['version']);

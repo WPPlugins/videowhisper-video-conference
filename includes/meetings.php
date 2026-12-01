@@ -9,6 +9,8 @@ function vwconf_access_policy(int $id): string {
     $policy = [vwconf_access_mode($id), get_post_meta($id, '_vwconf_access_key', true), vwconf_access_settings()];
     // Preserve existing credentials when the default four-person policy is unchanged.
     if (vwconf_app_settings()['participants'] !== '4') $policy[] = vwconf_app_settings()['participants'];
+    $booking = vwconf_booking_binding($id);
+    if ($booking) $policy[] = $booking;
     return hash('sha256', wp_json_encode($policy));
 }
 function vwconf_request_key(): string {
@@ -63,6 +65,7 @@ add_action('template_redirect', function () {
 });
 // Frontend routes must not turn private meeting content into generic archives, feeds or search results.
 add_action('pre_get_posts', function ($query) {
+    if ($query->get('vwconf_booking_query') === true) return;
     if ($query->get('vwconf_management_query') === true && vwconf_can_manage()) return;
     if (!is_admin() && in_array('vwconf_meeting', (array) $query->get('post_type'), true) && !$query->is_singular()) $query->set('post__in', [0]);
 });

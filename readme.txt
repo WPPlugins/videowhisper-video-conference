@@ -4,7 +4,7 @@ Tags: video conference, webrtc, meetings, video chat
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.7.9
+Stable tag: 0.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -82,13 +82,13 @@ The plugin is internationalized with the videowhisper-video-conference text doma
 
 = Source and build =
 
-The exact human-readable client source, dependency lockfile and build tools for this release are available at:
-https://github.com/videowhisper/WebRTC-Video-Conference/tree/abecda24d0d84995c505f5ee6d6d2cc404656ea5
+The exact public browser source, dependency lockfile and build tools are available at:
+https://github.com/videowhisper/WebRTC-Video-Conference/tree/5cda668490cfdb9a47df55f0a3c5416f9fb4d094
 
-With Node.js22+ and Python3, run npm ci and npm run build from that source tree. WordPress outputs are dist-wordpress/assets/conference.js and conference.css. To build the First call setup bundle, run `node scripts/wordpress-setup-build.mjs dist-wordpress/assets/setup.js`. Copy all three files to this plugin's assets directory. PHP source is included directly in this plugin. Installed packages exclude development source, tests and translation catalogs.
+With Node.js 22+, run `npm ci` and `npx vite build --mode wordpress` from the pinned source checkout. WordPress outputs are dist-wordpress/assets/conference.js and conference.css. To build the First call setup bundle, run `node scripts/wordpress-setup-build.mjs dist-wordpress/assets/setup.js`. Copy all three files to this plugin's assets directory. PHP source is included directly in this plugin. Installed packages exclude development source, tests and translation catalogs.
 
 SHA256 of the WordPress browser assets:
-conference.js: 4cad2c16465a2f75da7e363620ddc098c46e9c34c9cf59e48d77ad8c8bb7287d
+conference.js: 5f5f2b6d8e2dba04afcc2a2f7173294aff1bffcbb4c8043f480ec070e79999d0
 conference.css: ad5f49845bfaf44f675711adfd5ace25da1f29ae50f218957a7dcb1bdabf68b0
 setup.js: 754127475e65b9a127b3fb322526ad76e22fc91c09ca62f85d32fe8f8731eb7f
 
@@ -115,6 +115,14 @@ Under Settings > Pages select a published page containing [videowhisper_conferen
 5. Use Open conference in the meeting list/editor, then Invite to copy its link. Open that same invitation in another browser; do not create a second room. The shortcode is optional.
 6. Exclude /conference/* and admin-post.php?action=vwconf_app (and the legacy action=vwc_app route) from page caches. The app sends no-store headers. Test two separate browsers over HTTPS, set provider limits and configure TURN for cross-network use.
 
+= Scheduled conference seats =
+
+With [VideoWhisper Appointment Booking](https://wordpress.org/plugins/videowhisper-appointment-booking/) 0.11.2 or later, create an event with the room owner as host and publish a registration page. From **My Video Conferences**, edit the room and select both under **Conference reservations**. The four-person room offers three attendee seats after allocating the host’s place.
+
+With Appointment Booking 0.13.0 or later, site admins can check the Video Conference integration under **VideoWhisper → Appointment Booking → Integrations**. This room workflow offers free attendee reservations.
+
+Attendees sign in and reserve a seat. They open the conference from My Bookings when the slot starts. Reconnecting uses the same reservation. The booked end or cancellation closes the reservation’s media access. A private room still requires its invitation key.
+
 == Frequently Asked Questions ==
 
 = Can I configure the meeting interface? =
@@ -132,6 +140,11 @@ Yes, after an operator reviews and enables the additive /conference namespace. E
 No. Settings and meetings are retained on deactivation and deletion. Remove them deliberately through WordPress before deleting the plugin if desired.
 
 == Changelog ==
+
+= 0.8.0 =
+* Connect a free Appointment Booking event from a published room in My conferences.
+* Reserve the host’s place using the signed room participant limit. Recheck attendee access at the lobby, during playback and on reconnect.
+
 
 = 0.7.9 =
 
@@ -218,6 +231,7 @@ No. Settings and meetings are retained on deactivation and deletion. Remove them
 
 1. Four-participant conference gallery using synthetic test media.
 2. Responsive mobile meeting with chat below the video.
+3. Connect an event and registration page in the conference owner’s dashboard. The four-person room shows three available attendee places before reservations.
 
 == Upgrade Notice ==
 
