@@ -4,7 +4,7 @@ Tags: video conference, webrtc, meetings, video chat
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.8.1
+Stable tag: 0.8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -145,6 +145,9 @@ Yes, after an operator reviews and enables the additive /conference namespace. E
 No. Settings and meetings are retained on deactivation and deletion. Remove them deliberately through WordPress before deleting the plugin if desired.
 
 == Changelog ==
+
+= 0.8.2 =
+* Optional streaming-registration choices start blank. Required select fields ask for a deliberate choice.
 
 = 0.8.1 =
 * Offer free scheduled Conference reservations from the Paid Videochat Performer Dashboard.

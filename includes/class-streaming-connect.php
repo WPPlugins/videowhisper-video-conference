@@ -1,5 +1,5 @@
 <?php
-/** Generated streaming account client v1; source wordpress/tools/connect, revision 941584472bdd. */
+/** Generated streaming account client v1; source wordpress/tools/connect, revision 941584472bdd with the blank registration choice backport. */
 namespace VWCONF\StreamingConnect;
 defined( 'ABSPATH' ) || exit;
 
@@ -779,7 +779,8 @@ final class Connection {
                         }
                         echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $name ) . '</label></th><td>';
                         if ( 'select' === $field['type'] ) {
-                            echo '<select id="' . esc_attr( $id ) . '" name="fields[' . esc_attr( $name ) . ']"' . ( $field['instructions'] ? ' aria-describedby="' . esc_attr( $id . '-help' ) . '"' : '' ) . '>';
+                            echo '<select id="' . esc_attr( $id ) . '" name="fields[' . esc_attr( $name ) . ']"' . ( $field['required'] ? ' required' : '' ) . ( $field['instructions'] ? ' aria-describedby="' . esc_attr( $id . '-help' ) . '"' : '' ) . '>';
+                            echo '<option value="">' . esc_html__( 'Select an option', 'videowhisper-video-conference' ) . '</option>';
                             foreach ( $field['options'] as $option ) echo '<option value="' . esc_attr( $option ) . '">' . esc_html( $option ) . '</option>';
                             echo '</select>';
                         } elseif ( 'textarea' === $field['type'] ) echo '<textarea id="' . esc_attr( $id ) . '" name="fields[' . esc_attr( $name ) . ']" maxlength="2000"' . ( $field['instructions'] ? ' aria-describedby="' . esc_attr( $id . '-help' ) . '"' : '' ) . '></textarea>';
