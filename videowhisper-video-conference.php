@@ -2,7 +2,7 @@
 /**
  * Plugin Name: VideoWhisper Video Conference
  * Description: Small group WebRTC video meetings with push to talk, chat, screen sharing and optional turnkey streaming setup.
- * Version: 0.8.3
+ * Version: 0.8.4
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: VideoWhisper.com
@@ -12,7 +12,7 @@
  * Text Domain: videowhisper-video-conference
  */
 if (!defined('ABSPATH')) exit;
-define('VWCONF_VERSION', '0.8.3');
+define('VWCONF_VERSION', '0.8.4');
 define('VWCONF_EXTENSION_API', 1);
 require_once __DIR__ . '/includes/tickets.php';
 
@@ -103,7 +103,7 @@ add_shortcode('videowhisper_conference', function ($attributes) {
         }
         return $notice . '</p>';
     }
-    $url = vwconf_meeting_url($meeting);
+    $url = add_query_arg('vwconf_runtime', 'standalone', vwconf_meeting_url($meeting));
     if (vwconf_access_mode($meeting->ID) === 'private' && vwconf_request_key()) $url = add_query_arg('key', vwconf_request_key(), $url);
     return '<iframe title="' . esc_attr__('Video conference', 'videowhisper-video-conference') . '" src="' . esc_url($url) . '" allow="camera; microphone; display-capture; autoplay; fullscreen" style="width:100%;height:' . esc_attr(vwconf_app_settings()['embed_height']) . ';min-height:420px;border:0" loading="lazy"></iframe>';
 });
@@ -143,19 +143,29 @@ function vwconf_app_asset_url($url, string $extension): bool {
     $path = substr($url, strlen($base));
     return str_ends_with($path, '.' . $extension) && preg_match('#\A[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)+\z#', $path) === 1;
 }
-function vwconf_select_app(bool $booked = false): array {
-    $base = plugin_dir_url(__FILE__) . 'assets/';
-    $fallback = ['script_url' => $base . 'conference.js', 'style_url' => $base . 'conference.css', 'version' => VWCONF_VERSION];
+function vwconf_app_runtime(): string {
+    // Read-only asset choice. Room access is checked independently before rendering.
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    $runtime = isset($_GET['vwconf_runtime']) && is_string($_GET['vwconf_runtime']) ? sanitize_key(wp_unslash($_GET['vwconf_runtime'])) : '';
+    return 'standalone' === $runtime ? 'standalone' : 'wordpress';
+}
+function vwconf_select_app(bool $booked = false, string $runtime = 'wordpress'): array {
+    $runtime = 'standalone' === $runtime ? 'standalone' : 'wordpress';
+    $base = plugin_dir_url(__FILE__) . ('standalone' === $runtime ? 'assets/standalone/' : 'assets/');
+    $fallback = ['script_url' => $base . 'conference.js', 'style_url' => $base . 'conference.css', 'version' => VWCONF_VERSION, 'runtime' => $runtime];
     if ($booked) return $fallback;
     /**
      * Select a compatible, local browser app after the host authorizes the room.
      *
-     * @param array $assets Required script_url, style_url and version. Optional app_options contains public presentation data.
+     * @param array $assets Required script_url, style_url and version. Optional runtime selects the renderer. Optional app_options contains public presentation data.
      * @param array $context Versioned app and configuration identity. Contains no meeting information or credentials.
      */
     // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Public VideoWhisper extension API.
-    $assets = apply_filters('videowhisper_conference_app_assets_v1', $fallback, ['schema' => VWCONF_EXTENSION_API, 'app' => 'web-conference', 'config_contract' => 1]);
+    $assets = apply_filters('videowhisper_conference_app_assets_v1', array_diff_key($fallback, ['runtime' => true]), ['schema' => VWCONF_EXTENSION_API, 'app' => 'web-conference', 'config_contract' => 1, 'runtime' => $runtime]);
     if (!is_array($assets) || !is_string($assets['version'] ?? null) || !preg_match('/\A[A-Za-z0-9._-]{1,100}\z/', $assets['version']) || !vwconf_app_asset_url($assets['script_url'] ?? null, 'js') || !vwconf_app_asset_url($assets['style_url'] ?? null, 'css')) return $fallback;
+    // Older extensions omit the runtime and still receive their original WordPress dependencies.
+    $assets['runtime'] = $assets['runtime'] ?? ($fallback['script_url'] === $assets['script_url'] ? $runtime : 'wordpress');
+    if (!in_array($assets['runtime'], ['wordpress', $runtime], true)) return $fallback;
     return $assets;
 }
 function vwconf_app($meeting = null): void {
@@ -208,12 +218,13 @@ function vwconf_app($meeting = null): void {
             'revision' => $lease_revision[0], 'seat' => $lease_revision[1], 'nonce' => wp_create_nonce(vwconf_booking_nonce($meeting->ID, ...$lease_revision)),
             'ended' => $seat ? __('The booked conference ended or your reservation changed.', 'videowhisper-video-conference') : __('This meeting has ended.', 'videowhisper-video-conference')];
     }
-    $assets = vwconf_select_app((bool) $seat || $remaining !== null);
+    $assets = vwconf_select_app((bool) $seat || $remaining !== null, vwconf_app_runtime());
     if (isset($assets['app_options']) && is_array($assets['app_options'])) $config['appOptions'] = $assets['app_options'];
     header('X-Content-Type-Options: nosniff');
     wp_enqueue_style('vwconf-conference', $assets['style_url'], [], $assets['version']);
     wp_register_script('vwconf-config', false, [], VWCONF_VERSION, true);
-    wp_enqueue_script('vwconf-conference', $assets['script_url'], ['wp-element', 'vwconf-config'], $assets['version'], true);
+    $dependencies = 'wordpress' === $assets['runtime'] ? ['wp-element', 'react-jsx-runtime', 'vwconf-config'] : ['vwconf-config'];
+    wp_enqueue_script('vwconf-conference', $assets['script_url'], $dependencies, $assets['version'], true);
     wp_add_inline_script('vwconf-config', 'window.videowhisperConfig=' . wp_json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';', 'before');
     add_filter('script_loader_tag', static function ($tag, $handle, $src) {
         return $handle === 'vwconf-conference' ? wp_get_script_tag(['type' => 'module', 'src' => $src, 'id' => 'vwconf-conference-js']) : $tag;

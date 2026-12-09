@@ -4,7 +4,7 @@ Tags: video conference, webrtc, meetings, video chat
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.8.3
+Stable tag: 0.8.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,20 +70,21 @@ The plugin is internationalized with the videowhisper-video-conference text doma
 = Source and build =
 
 The exact public browser source, dependency lockfile and build tools are available at:
-https://github.com/videowhisper/WebRTC-Video-Conference/tree/5cda668490cfdb9a47df55f0a3c5416f9fb4d094
+https://github.com/videowhisper/WebRTC-Video-Conference/tree/875f06662ee29cd0599ed8280399b5676133f0de
 
-With Node.js 22+, run `npm ci` and `npx vite build --mode wordpress` from the pinned source checkout. WordPress outputs are dist-wordpress/assets/conference.js and conference.css. To build the First call setup bundle, run `node scripts/wordpress-setup-build.mjs dist-wordpress/assets/setup.js`. Copy all three files to this plugin's assets directory. PHP source is included directly in this plugin. Installed packages exclude development source, tests and translation catalogs.
+Use Node.js 22+ and run `npm ci` followed by `npm run build`. The WordPress meeting build and setup script are in `dist-wordpress/assets/`. The isolated build is in `dist/assets/` and is installed under `assets/standalone/`. PHP source is included directly. Installed packages exclude development source, tests and translation catalogs.
 
 SHA256 of the WordPress browser assets:
-conference.js: 5f5f2b6d8e2dba04afcc2a2f7173294aff1bffcbb4c8043f480ec070e79999d0
+conference.js: e36ac0c09db6aa2f16936f1e9b6edbb8b32b1d43c492106fc1dea51685e6a24d
 conference.css: ad5f49845bfaf44f675711adfd5ace25da1f29ae50f218957a7dcb1bdabf68b0
 setup.js: 754127475e65b9a127b3fb322526ad76e22fc91c09ca62f85d32fe8f8731eb7f
+standalone/conference.js: 25378b24d34874095bbee19dcd6067cc22b00c98e5faed30f576612c0e498105
+standalone/conference.css: ad5f49845bfaf44f675711adfd5ace25da1f29ae50f218957a7dcb1bdabf68b0
 
-React is supplied by WordPress core through wp-element; it is not bundled a second time. PHP source is included directly in this plugin. No runtime executable assets are downloaded from GitHub or another CDN.
-
+WordPress supplies React and JSX for the default meeting page. The shortcode iframe loads a separate locally bundled React build. Both use the same permission checks, server configuration and invitation handling. No runtime executable assets are downloaded from GitHub or another CDN.
 ### Local extension hooks
 
-Installed plugins can filter `videowhisper_conference_app_assets_v1` to supply a compatible local script and stylesheet after room authorization. Return `script_url`, `style_url` and `version`, with optional public presentation data in `app_options`. URLs must be under the WordPress plugins URL. The app receives the same `window.videowhisperConfig`, root element and WordPress React dependency. The filter's second argument identifies the `web-conference` app and its versioned configuration contract.
+Installed plugins can filter `videowhisper_conference_app_assets_v1` to supply a compatible local script and stylesheet after room authorization. Return `script_url`, `style_url` and `version`, with optional public presentation data in `app_options`. URLs must be under the WordPress plugins URL. The app receives the same `window.videowhisperConfig`, root element and the dependencies for its declared runtime. The filter's second argument identifies the `web-conference` app and its versioned configuration contract.
 
 Use `videowhisper_conference_settings_tabs_v1` to append an administrator-only settings tab. Provide a unique tab key with `label` and `render` entries and register any options separately with the WordPress Settings API. Room access, consent and signaling authorization remain the host plugin's responsibility.
 
@@ -144,6 +145,10 @@ https://www.videowhisper.com/view.php?p=Terms+of+Use
 https://www.videowhisper.com/view.php?p=Privacy+Policy
 
 == Changelog ==
+
+= 0.8.4 =
+
+* Load WordPress React on the normal meeting page and bundled React in the shortcode iframe. Both use the same meeting access, invitations and media settings.
 
 = 0.8.3 =
 * Move optional VideoWhisper account and support details to the FAQ.
