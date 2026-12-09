@@ -4,7 +4,7 @@ Tags: video conference, webrtc, meetings, video chat
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.8.2
+Stable tag: 0.8.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,22 +33,9 @@ A separately operated VideoWhisper signaling server with the conference extensio
 
 == External services ==
 
-= Optional VideoWhisper CRM connection =
-
-The VideoWhisper connection tab optionally contacts https://consult.videowhisper.com/wp-json/video-live-support/v1/remote/ for registration, email-code login, owned account listing/creation and streaming settings retrieval. Opening this tab or activating the plugin makes no CRM request. Only an administrator's explicit POST action sends data. Loading the registration form sends network metadata; login/registration sends email, name where supplied, website URL, plugin identifier and selected answers after consent. Confirmation sends the email code; later actions send a server-side expiring contact session and selected account credential. These credentials never enter browser form fields, JavaScript or logs. The provider may create the testing account requested during registration confirmation under its current free-plan availability and quotas. No paid plan, trial bonus, billing action or Pro dependency is enabled by this plugin.
-
-Import copies the product's allowed streaming settings. If the selected owned account has a different callback, WordPress shows the property, current hostname when available, and proposed callback. Confirming asks a compatible provider to verify this website with a short-lived signed challenge. The provider compares the reviewed fingerprint before changing the callback. A changed callback requires a fresh review. Setting an empty callback uses the same website proof. WordPress sends the callback URL, current fingerprint, one-time nonce and proof key server-to-server over HTTPS. The public proof returns only the challenge signature. WordPress reads the provider settings again before importing. Older providers require manual callback setup. A named testing-account request also sends the proposed product and site-based account name. Refresh account details reads the current plan and callback status. Sync streaming settings reapplies the selected account's compatible settings. Switch or create an account shows the connected contact's account list. Disconnect removes the current administrator's local CRM session and retains imported manual settings, meetings and provider accounts; remote session retention and revocation follow provider policy. Support links include site/plugin details when opened.
-
-With a connected contact, the optional Support form sends the message you enter, this website and plugin identifier, and the plugin names, versions and activation statuses you select to VideoWhisper. A short-lived private review lets you edit the message and review department fields before submitting a support conversation.
-
-CRM terms and privacy policy:
-https://www.videowhisper.com/view.php?p=Terms+of+Use
-https://www.videowhisper.com/view.php?p=Privacy+Policy
-
-
 = Administrator-configured VideoWhisper signaling server =
 
-A separately operated VideoWhisper server is required to authenticate participants, exchange WebRTC connection information and deliver room events/chat. The administrator manually selects its HTTPS origin and account under Settings. There is no built-in default service account. Optional administrator-initiated CRM registration is described above. Activating the plugin, saving settings or viewing the entry form does not contact a signaling service.
+A separately operated VideoWhisper server is required to authenticate participants, exchange WebRTC connection information and deliver room events/chat. The administrator manually selects its HTTPS origin and account under Settings. There is no built-in default service account. For optional CRM registration and account-linked support, see the FAQ. Activating the plugin, saving settings or viewing the entry form does not contact a signaling service.
 
 Only after a participant checks the connection consent box and chooses Join meeting does the browser connect to that configured origin's /conference Socket.IO namespace. It sends the account name, a pseudonymous member/guest identifier, an expiring signed room credential, room identifier, chosen display name, chat, moderation/room events, and WebRTC session descriptions and ICE network candidates. The network connection exposes the participant's IP address and connection metadata to the provider. The server authenticates against this WordPress site's /wp-json/videowhisper-conference/v1/auth callback, sending the account token and room credential. The account token is never included in browser configuration. The configured server may retain account usage totals and operational diagnostics according to its operator's policy; the standard conference module holds chat in memory until the room empties.
 
@@ -144,7 +131,22 @@ Yes, after an operator reviews and enables the additive /conference namespace. E
 = Does deactivation delete meetings? =
 No. Settings and meetings are retained on deactivation and deletion. Remove them deliberately through WordPress before deleting the plugin if desired.
 
+= How can I connect a streaming account or request VideoWhisper support? =
+
+The VideoWhisper connection tab optionally contacts https://consult.videowhisper.com/wp-json/video-live-support/v1/remote/ for registration, email-code login, owned account listing/creation and streaming settings retrieval. Opening this tab or activating the plugin makes no CRM request. Only an administrator's explicit POST action sends data. Loading the registration form sends network metadata; login/registration sends email, name where supplied, website URL, plugin identifier and selected answers after consent. Confirmation sends the email code; later actions send a server-side expiring contact session and selected account credential. These credentials never enter browser form fields, JavaScript or logs. The provider may create the testing account requested during registration confirmation under its current free-plan availability and quotas. No paid plan, trial bonus, billing action or Pro dependency is enabled by this plugin.
+
+Import copies the product's allowed streaming settings. If the selected owned account has a different callback, WordPress shows the property, current hostname when available, and proposed callback. Confirming asks a compatible provider to verify this website with a short-lived signed challenge. The provider compares the reviewed fingerprint before changing the callback. A changed callback requires a fresh review. Setting an empty callback uses the same website proof. WordPress sends the callback URL, current fingerprint, one-time nonce and proof key server-to-server over HTTPS. The public proof returns only the challenge signature. WordPress reads the provider settings again before importing. Older providers require manual callback setup. A named testing-account request also sends the proposed product and site-based account name. Refresh account details reads the current plan and callback status. Sync streaming settings reapplies the selected account's compatible settings. Switch or create an account shows the connected contact's account list. Disconnect removes the current administrator's local CRM session and retains imported manual settings, meetings and provider accounts; remote session retention and revocation follow provider policy. Support links include site/plugin details when opened.
+
+With a connected contact, the optional Support form sends the message you enter, this website and plugin identifier, and the plugin names, versions and activation statuses you select to VideoWhisper. A short-lived private review lets you edit the message and review department fields before submitting a support conversation.
+
+CRM terms and privacy policy:
+https://www.videowhisper.com/view.php?p=Terms+of+Use
+https://www.videowhisper.com/view.php?p=Privacy+Policy
+
 == Changelog ==
+
+= 0.8.3 =
+* Move optional VideoWhisper account and support details to the FAQ.
 
 = 0.8.2 =
 * Optional streaming-registration choices start blank. Required select fields ask for a deliberate choice.
