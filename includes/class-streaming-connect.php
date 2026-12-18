@@ -1,5 +1,5 @@
 <?php
-/** Generated streaming account client v1; source wordpress/tools/connect, revision 941584472bdd with the blank registration choice backport. */
+/** Generated streaming account client v1; source wordpress/tools/connect, revision 941584472bdd with blank choice and registration error backports. */
 namespace VWCONF\StreamingConnect;
 defined( 'ABSPATH' ) || exit;
 
@@ -206,6 +206,15 @@ final class Connection {
             $payload = $body;
         }
         list( $status, $data ) = self::provider_json( 'remote/' . $operation, $payload, 20, array( 'Referer' => home_url( '/' ) ) );
+        if ( 'register' === $operation && 200 !== $status ) {
+            // Older Consult versions return prose containing contact details. Only pass local outcome codes to the browser.
+            $reason = is_string( $data['error'] ?? null ) ? $data['error'] : '';
+            if ( 400 === $status && preg_match( '/^(?:Invalid Name\b|Username is already in use\b|Name is required\b)/i', $reason ) ) {
+                throw new \RuntimeException( 'registration_name' );
+            }
+            if ( 409 === $status && true === ( $data['confirmed'] ?? false ) ) throw new \RuntimeException( 'registration_login' );
+            if ( 429 === $status ) throw new \RuntimeException( 'registration_wait' );
+        }
         if ( 200 !== $status ) throw self::failure();
         if ( ! is_array( $data ) || isset( $data['error'] ) || isset( $data['code'] ) ) throw self::failure();
         return $data;
@@ -448,7 +457,7 @@ final class Connection {
                 $form = self::saved_form();
                 if ( ! $form || '1' !== ( $input['terms'] ?? '' ) ) throw self::failure();
                 $body['name'] = self::text( $input, 'name', 100 );
-                if ( strlen( $body['name'] ) < 3 ) throw self::failure();
+                if ( strlen( $body['name'] ) < 3 ) throw new \RuntimeException( 'registration_name' );
                 $fields = $input['fields'] ?? array();
                 if ( ! is_array( $fields ) || array_diff_key( $fields, $form['fields'] ) ) throw self::failure();
                 $body['fields'] = array();
@@ -579,8 +588,16 @@ final class Connection {
             }
             if ( 'import' === $operation && '1' === ( $input['configure_callback'] ?? '' ) ) $operation = 'provision';
             self::perform( $operation, $input );
-        } catch ( \Throwable $error ) { $message = in_array( $error->getMessage(), array( 'provider_update', 'callback_changed', 'naming_unavailable' ), true ) ? $error->getMessage() : 'failed'; }
+        } catch ( \Throwable $error ) {
+            $known = array( 'provider_update', 'callback_changed', 'naming_unavailable' );
+            $message = in_array( $error->getMessage(), $known, true ) ? $error->getMessage() : 'failed';
+            if ( 'register' === $operation ) {
+                $known = array( 'registration_name', 'registration_login', 'registration_wait' );
+                $message = in_array( $error->getMessage(), $known, true ) ? $error->getMessage() : 'registration_failed';
+            }
+        }
         $query = array( 'connection_result' => $message, 'contact' => in_array( $operation, array( 'load', 'register' ), true ) ? 'new' : 'existing' );
+        if ( 'registration_login' === $message ) $query['contact'] = 'existing';
         if ( 'support' === $operation ) $query = array( 'connect_view' => 'support', 'connection_result' => 'support_failed' );
         if ( in_array( $operation, array( 'accounts', 'create' ), true ) || ( 'success' !== $message && in_array( $operation, array( 'import', 'provision' ), true ) ) ) $query['accounts'] = '1';
         wp_safe_redirect( add_query_arg( $query, admin_url( self::$adapter['page'] ) ) );
@@ -696,6 +713,13 @@ final class Connection {
         echo '<section class="vws-streaming-connect vws-connect-shell"><h2>' . esc_html__( 'Connect to VideoWhisper', 'videowhisper-video-conference' ) . '</h2><p>' . esc_html__( 'Optional turnkey setup: request a free trial streaming account where offered, or connect an existing paid account and configure compatible settings automatically. Manual server settings remain available without connecting. Availability, quotas and trial terms are determined by the provider.', 'videowhisper-video-conference' ) . '</p>';
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only allowlisted status message, no state change.
         $result = isset( $_GET['connection_result'] ) && is_string( $_GET['connection_result'] ) ? sanitize_key( wp_unslash( $_GET['connection_result'] ) ) : '';
+        $registration_errors = array(
+            'registration_name'   => __( 'Choose a different contact name with at least three characters. Use your own name and avoid reserved names such as Admin.', 'videowhisper-video-conference' ),
+            'registration_login'  => __( 'This email is already registered. Use the existing contact form below to request a login code.', 'videowhisper-video-conference' ),
+            'registration_wait'   => __( 'Too many registration attempts. Wait before trying again. If a code has arrived, use the existing contact form.', 'videowhisper-video-conference' ),
+            'registration_failed' => __( 'Registration could not be confirmed. Check your email address and the required fields. If a code has arrived, use the existing contact form.', 'videowhisper-video-conference' ),
+        );
+        if ( isset( $registration_errors[ $result ] ) ) echo '<div class="notice notice-error inline" role="alert"><p>' . esc_html( $registration_errors[ $result ] ) . '</p></div>';
         if ( 'provider_update' === $result ) echo '<div class="notice notice-warning inline"><p><strong>' . esc_html( self::$adapter['name'] ?? self::$adapter['slug'] ) . ': </strong>' . esc_html__( 'This provider needs the safe callback provisioning update. No callback or manual setting was changed. Use manual setup or ask the provider to enable the atomic callback API.', 'videowhisper-video-conference' ) . '</p></div>';
         if ( 'failed' === $result ) echo '<div class="notice notice-error inline"><p><strong>' . esc_html( self::$adapter['name'] ?? self::$adapter['slug'] ) . ': </strong>' . esc_html__( 'The request failed. Check the email code, selected account and provider availability. If you were configuring a callback, start a new review to verify the current value. Existing meeting settings were retained.', 'videowhisper-video-conference' ) . '</p></div>';
         if ( 'support_failed' === $result ) echo '<div class="notice notice-error inline"><p>' . esc_html__( 'The support draft could not be prepared. Check the connection and try again.', 'videowhisper-video-conference' ) . '</p></div>';

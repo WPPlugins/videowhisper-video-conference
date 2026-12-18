@@ -1,0 +1,1774 @@
+# Copyright (C) 2026 VideoWhisper.com
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: VideoWhisper Video Conference 0.8.5\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/videowhisper-video-conference\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-18T14:10:12+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: videowhisper-video-conference\n"
+
+#. Plugin Name of the plugin
+#: videowhisper-video-conference.php:3
+msgid "VideoWhisper Video Conference"
+msgstr ""
+
+#. Description of the plugin
+#: videowhisper-video-conference.php:4
+msgid "Small group WebRTC video meetings with push to talk, chat, screen sharing and optional turnkey streaming setup."
+msgstr ""
+
+#. Author of the plugin
+#: videowhisper-video-conference.php:8
+msgid "VideoWhisper.com"
+msgstr ""
+
+#. Author URI of the plugin
+#: videowhisper-video-conference.php:9
+msgid "https://videowhisper.com/"
+msgstr ""
+
+#: includes/admin.php:14
+msgid "VideoWhisper Video Conference: Choose a published page containing the conference management shortcode."
+msgstr ""
+
+#: includes/admin.php:25
+msgid "Room management"
+msgstr ""
+
+#: includes/admin.php:25
+msgid "These permissions apply only to conference rooms. They do not grant access to ordinary posts, pages, plugin settings or server credentials. Users with Manage Options can always manage all rooms. Until you save Access, existing WordPress publishing permissions are retained; saving delegates conference publishing to the selected managers."
+msgstr ""
+
+#: includes/admin.php:27
+msgid "Create and manage own rooms"
+msgstr ""
+
+#: includes/admin.php:28
+msgid "Manage all conference rooms"
+msgstr ""
+
+#: includes/admin.php:28
+msgid "These roles can also create rooms and edit or move other users’ conference rooms to Trash."
+msgstr ""
+
+#: includes/admin.php:29
+msgid "Who can join conferences?"
+msgstr ""
+
+#: includes/admin.php:29
+msgid "Site access"
+msgstr ""
+
+#: includes/admin.php:30
+msgid "All signed-in users"
+msgstr ""
+
+#: includes/admin.php:30
+msgid "Selected signed-in roles"
+msgstr ""
+
+#: includes/admin.php:30
+msgid "Everybody, including visitors without login"
+msgstr ""
+
+#: includes/admin.php:31
+msgid "Roles allowed to join when Selected signed-in roles is chosen"
+msgstr ""
+
+#: includes/admin.php:32
+msgid "Site access limits apply to every room. Per-room member or private-invitation settings can narrow access further. Authorized room managers can always open their managed rooms. Changing access invalidates previously issued join credentials; it does not end media already being exchanged."
+msgstr ""
+
+#: includes/admin.php:37
+msgid "Conference management page"
+msgstr ""
+
+#: includes/admin.php:37
+msgid "Place the shortcode below on a published page to let authorized users create, edit, invite participants and move their conference rooms to Trash from the frontend."
+msgstr ""
+
+#: includes/admin.php:39
+msgid "Management page"
+msgstr ""
+
+#: includes/admin.php:40
+msgid "No page selected"
+msgstr ""
+
+#: includes/admin.php:41
+msgid "Show a Video Conference section in the top-right user menu for authorized room managers."
+msgstr ""
+
+#: includes/admin.php:43
+msgid "Open management page"
+msgstr ""
+
+#: includes/admin.php:43
+msgid "Edit page"
+msgstr ""
+
+#: includes/admin.php:46
+msgid "Create management page"
+msgstr ""
+
+#: includes/admin.php:46
+msgid "Creates a published page containing only the management shortcode. Existing selected pages are kept and are never overwritten. Room managers still need permission under Access."
+msgstr ""
+
+#: includes/admin.php:48
+msgid "Each published room has its own conference URL and invitation. An individual room can also be embedded with its shortcode."
+msgstr ""
+
+#: includes/admin.php:51
+#: includes/class-streaming-connect.php:36
+#: includes/management.php:57
+#: includes/setup.php:93
+msgid "POST is required."
+msgstr ""
+
+#: includes/admin.php:52
+msgid "You cannot create this feature page."
+msgstr ""
+
+#: includes/admin.php:56
+msgid "My Video Conferences"
+msgstr ""
+
+#: includes/admin.php:66
+#: includes/admin.php:72
+#: includes/meetings.php:41
+#: includes/meetings.php:42
+msgid "Video Conference"
+msgstr ""
+
+#: includes/admin.php:67
+msgid "Conference rooms"
+msgstr ""
+
+#: includes/admin.php:67
+msgid "Add conference"
+msgstr ""
+
+#: includes/admin.php:68
+#: includes/admin.php:73
+#: includes/management.php:96
+msgid "My conferences"
+msgstr ""
+
+#: includes/admin.php:69
+msgid "Server settings"
+msgstr ""
+
+#: includes/admin.php:69
+#: includes/class-streaming-connect.php:76
+#: includes/setup.php:129
+#: videowhisper-video-conference.php:56
+msgid "VideoWhisper connection"
+msgstr ""
+
+#: includes/admin.php:69
+msgid "App defaults"
+msgstr ""
+
+#: includes/admin.php:69
+#: videowhisper-video-conference.php:56
+msgid "Access"
+msgstr ""
+
+#: includes/admin.php:69
+#: videowhisper-video-conference.php:56
+msgid "Pages"
+msgstr ""
+
+#: includes/admin.php:74
+#: includes/management.php:73
+msgid "Create conference"
+msgstr ""
+
+#: includes/app-settings.php:30
+msgid "VideoWhisper Video Conference: Invalid app settings were not saved."
+msgstr ""
+
+#: includes/app-settings.php:50
+msgid "Free app defaults"
+msgstr ""
+
+#: includes/app-settings.php:50
+msgid "Defaults apply when opening a conference. Participants can change their layout, theme and media controls. Joining still requires consent; no device permission or connection is requested automatically."
+msgstr ""
+
+#: includes/app-settings.php:53
+msgid "Participant limit"
+msgstr ""
+
+#: includes/app-settings.php:54
+msgid "Initial video layout"
+msgstr ""
+
+#: includes/app-settings.php:54
+#: includes/labels.php:46
+msgid "Gallery"
+msgstr ""
+
+#: includes/app-settings.php:54
+#: includes/labels.php:107
+msgid "Speaker"
+msgstr ""
+
+#: includes/app-settings.php:55
+msgid "Initially open panel"
+msgstr ""
+
+#: includes/app-settings.php:55
+#: includes/labels.php:18
+msgid "Chat"
+msgstr ""
+
+#: includes/app-settings.php:55
+msgid "Participants"
+msgstr ""
+
+#: includes/app-settings.php:55
+msgid "None"
+msgstr ""
+
+#: includes/app-settings.php:56
+msgid "Default appearance"
+msgstr ""
+
+#: includes/app-settings.php:56
+#: includes/labels.php:112
+msgid "System"
+msgstr ""
+
+#: includes/app-settings.php:56
+msgid "Light"
+msgstr ""
+
+#: includes/app-settings.php:56
+msgid "Dark"
+msgstr ""
+
+#: includes/app-settings.php:57
+msgid "Media quality"
+msgstr ""
+
+#: includes/app-settings.php:57
+msgid "Standard: 640 × 360, 15 fps, 180 kbps video / 32 kbps audio"
+msgstr ""
+
+#: includes/app-settings.php:57
+msgid "Economy: 320 × 180, 10 fps, 90 kbps video / 24 kbps audio"
+msgstr ""
+
+#: includes/app-settings.php:58
+msgid "Embedded conference height"
+msgstr ""
+
+#: includes/app-settings.php:58
+msgid "Responsive: 80 percent of viewport height"
+msgstr ""
+
+#: includes/app-settings.php:66
+msgid "Select Use camera and microphone on the entry form by default."
+msgstr ""
+
+#: includes/app-settings.php:66
+msgid "Start the microphone muted when joining with media."
+msgstr ""
+
+#: includes/app-settings.php:66
+msgid "Start the camera turned off when joining with media."
+msgstr ""
+
+#: includes/app-settings.php:66
+msgid "Enable push to talk by default; participants can choose whether to use it."
+msgstr ""
+
+#: includes/app-settings.php:66
+msgid "Show the screen sharing button."
+msgstr ""
+
+#: includes/app-settings.php:69
+msgid "The Free edition supports up to four participants. Capacity is signed into join credentials. After changing capacity, everyone should leave and rejoin so an existing server room can be recreated with the new limit."
+msgstr ""
+
+#: includes/app-settings.php:69
+msgid "A saved browser theme takes priority over Default appearance. Economy reduces requested capture size and sending bitrate; actual quality depends on devices and the network. Embed height applies to the individual conference shortcode, with a minimum height of 420 px."
+msgstr ""
+
+#: includes/app-settings.php:69
+msgid "Screen sharing visibility is an interface preference, not a server access restriction. Muted or disabled tracks may still use the selected devices; turn off Use camera and microphone to join without capturing media."
+msgstr ""
+
+#: includes/app-settings.php:70
+msgid "Push to talk starts muted. Hold the talk button, or focus it and hold Space or Enter, to speak. Release, focus loss or a hidden tab mutes the microphone. Disabling push to talk leaves the microphone muted until the participant unmutes it."
+msgstr ""
+
+#: includes/booking.php:73
+msgid "Activate Appointment Booking to open reservations for this conference."
+msgstr ""
+
+#: includes/booking.php:79
+#: includes/booking.php:179
+#: includes/booking.php:180
+msgid "Conference reservations"
+msgstr ""
+
+#. translators: 1: maximum attendee seats, 2: total room participants including the host.
+#: includes/booking.php:82
+#, php-format
+msgid "Up to %1$d attendee seats. The room allows %2$d people including the host."
+msgstr ""
+
+#: includes/booking.php:88
+msgid "Booking event"
+msgstr ""
+
+#: includes/booking.php:97
+msgid "Event registration page"
+msgstr ""
+
+#: includes/booking.php:103
+msgid "Choose an event you host and a published registration page. Attendees need a signed-in account. Private rooms also require the original invitation key."
+msgstr ""
+
+#: includes/booking.php:104
+msgid "Connect reservations"
+msgstr ""
+
+#: includes/booking.php:117
+msgid "You cannot connect reservations for this conference."
+msgstr ""
+
+#: includes/booking.php:173
+msgid "This conference requires a current reservation and a signed-in account."
+msgstr ""
+
+#. translators: %s: conference start date and time in the site time zone.
+#: includes/booking.php:176
+#, php-format
+msgid "Your conference opens at %s. Return to this page to join."
+msgstr ""
+
+#: includes/booking.php:181
+msgid "View event registration"
+msgstr ""
+
+#: includes/class-streaming-connect.php:34
+msgid "You cannot manage this connection."
+msgstr ""
+
+#: includes/class-streaming-connect.php:77
+msgid "Account"
+msgstr ""
+
+#: includes/class-streaming-connect.php:77
+msgid "Support"
+msgstr ""
+
+#: includes/class-streaming-connect.php:82
+msgid "Contact options"
+msgstr ""
+
+#: includes/class-streaming-connect.php:83
+msgid "Existing contact"
+msgstr ""
+
+#: includes/class-streaming-connect.php:83
+#: includes/class-streaming-connect.php:785
+msgid "New contact"
+msgstr ""
+
+#: includes/class-streaming-connect.php:90
+msgid "Name"
+msgstr ""
+
+#: includes/class-streaming-connect.php:91
+msgid "Email"
+msgstr ""
+
+#: includes/class-streaming-connect.php:92
+msgid "PIN or login code"
+msgstr ""
+
+#: includes/class-streaming-connect.php:98
+msgid "Provider terms"
+msgstr ""
+
+#: includes/class-streaming-connect.php:98
+msgid "Provider privacy policy"
+msgstr ""
+
+#: includes/class-streaming-connect.php:98
+msgid "Contact support"
+msgstr ""
+
+#: includes/class-streaming-connect.php:103
+msgid "Review the assigned department, its fields and the details you selected before sending the request in VideoWhisper."
+msgstr ""
+
+#: includes/class-streaming-connect.php:104
+#: includes/labels.php:68
+msgid "Message"
+msgstr ""
+
+#: includes/class-streaming-connect.php:105
+msgid "Optional site details"
+msgstr ""
+
+#: includes/class-streaming-connect.php:106
+msgid "VideoWhisper plugins, versions and activation status"
+msgstr ""
+
+#: includes/class-streaming-connect.php:107
+msgid "All installed WordPress plugins and the active theme, including versions and activation status"
+msgstr ""
+
+#: includes/class-streaming-connect.php:107
+msgid "All installed plugins, versions and activation status"
+msgstr ""
+
+#: includes/class-streaming-connect.php:109
+msgid "Review support request on VideoWhisper"
+msgstr ""
+
+#: includes/class-streaming-connect.php:355
+msgid "Create a testing account"
+msgstr ""
+
+#. translators: 1: organization name, 2: organization plan name.
+#: includes/class-streaming-connect.php:358
+#, php-format
+msgid "Organization: %1$s. Organization plan: %2$s."
+msgstr ""
+
+#. translators: 1: organization name, 2: organization plan name.
+#: includes/class-streaming-connect.php:358
+msgid "Not reported"
+msgstr ""
+
+#: includes/class-streaming-connect.php:361
+msgid "Unlimited"
+msgstr ""
+
+#. translators: 1: free or trial accounts counted by the provider, 2: available new slots.
+#: includes/class-streaming-connect.php:363
+#, php-format
+msgid "Shared organization accounts in use: %1$s. Slots available to you: %2$s."
+msgstr ""
+
+#. translators: 1: free or trial accounts counted by the provider, 2: available new slots.
+#: includes/class-streaming-connect.php:363
+#, php-format
+msgid "Accounts in use under your allowance: %1$s. Slots available: %2$s."
+msgstr ""
+
+#: includes/class-streaming-connect.php:366
+msgid "The provider has not reported account availability. Refresh the account list to check again."
+msgstr ""
+
+#. translators: %s: account plan name provided by the CRM.
+#: includes/class-streaming-connect.php:369
+#, php-format
+msgid "New account plan: %s"
+msgstr ""
+
+#. translators: %s: account plan name provided by the CRM.
+#: includes/class-streaming-connect.php:369
+msgid "Confirmed by the provider when the account is created"
+msgstr ""
+
+#: includes/class-streaming-connect.php:611
+msgid "Callback website proof rejected."
+msgstr ""
+
+#: includes/class-streaming-connect.php:627
+msgid "I agree to send this website and plugin identifier, my contact details and selected registration answers to VideoWhisper CRM for account setup and support."
+msgstr ""
+
+#: includes/class-streaming-connect.php:634
+msgid "Review callback changes"
+msgstr ""
+
+#. translators: %s: streaming account name.
+#: includes/class-streaming-connect.php:636
+#, php-format
+msgid "Streaming account: %s"
+msgstr ""
+
+#: includes/class-streaming-connect.php:637
+msgid "Replacing a callback can interrupt applications that use the previous address. Confirm this streaming account is ready to use with this installation."
+msgstr ""
+
+#. translators: %s: hostname of the provider account's current callback.
+#: includes/class-streaming-connect.php:642
+#, php-format
+msgid "Currently configured on %s"
+msgstr ""
+
+#: includes/class-streaming-connect.php:644
+msgid "Currently empty"
+msgstr ""
+
+#: includes/class-streaming-connect.php:644
+msgid "A different address is configured"
+msgstr ""
+
+#: includes/class-streaming-connect.php:646
+msgid "Proposed callback"
+msgstr ""
+
+#: includes/class-streaming-connect.php:651
+msgid "Confirm and replace callback"
+msgstr ""
+
+#: includes/class-streaming-connect.php:653
+msgid "The provider needs an update before this change can be confirmed here. Contact support to review the callback on your account."
+msgstr ""
+
+#: includes/class-streaming-connect.php:656
+msgid "Dismiss callback review"
+msgstr ""
+
+#: includes/class-streaming-connect.php:661
+msgid "Video bitrate limit (kbps)"
+msgstr ""
+
+#: includes/class-streaming-connect.php:662
+msgid "Audio bitrate limit (kbps)"
+msgstr ""
+
+#: includes/class-streaming-connect.php:663
+msgid "Maximum video width"
+msgstr ""
+
+#: includes/class-streaming-connect.php:664
+msgid "Maximum video height"
+msgstr ""
+
+#: includes/class-streaming-connect.php:665
+msgid "Maximum frame rate"
+msgstr ""
+
+#: includes/class-streaming-connect.php:666
+msgid "Maximum connections"
+msgstr ""
+
+#: includes/class-streaming-connect.php:667
+msgid "Total bitrate limit (kbps)"
+msgstr ""
+
+#: includes/class-streaming-connect.php:669
+msgid "Connected streaming account"
+msgstr ""
+
+#: includes/class-streaming-connect.php:670
+#: videowhisper-video-conference.php:85
+msgid "Account name"
+msgstr ""
+
+#: includes/class-streaming-connect.php:671
+msgid "Streaming plan"
+msgstr ""
+
+#: includes/class-streaming-connect.php:671
+msgid "Refresh account details to retrieve the current plan."
+msgstr ""
+
+#: includes/class-streaming-connect.php:679
+msgid "Refresh account details to check the provider callback."
+msgstr ""
+
+#: includes/class-streaming-connect.php:681
+msgid "Configured for this site"
+msgstr ""
+
+#: includes/class-streaming-connect.php:682
+msgid "Callback setup required"
+msgstr ""
+
+#. translators: %s: hostname of the currently configured callback.
+#: includes/class-streaming-connect.php:686
+#, php-format
+msgid "A different callback is configured on %s"
+msgstr ""
+
+#. translators: %s: hostname of the currently configured callback.
+#: includes/class-streaming-connect.php:686
+msgid "A different callback is configured"
+msgstr ""
+
+#: includes/class-streaming-connect.php:691
+msgid "Last refreshed"
+msgstr ""
+
+#: includes/class-streaming-connect.php:694
+msgid "Refresh account details"
+msgstr ""
+
+#: includes/class-streaming-connect.php:695
+msgid "Sync streaming settings"
+msgstr ""
+
+#: includes/class-streaming-connect.php:696
+msgid "Review or configure callback"
+msgstr ""
+
+#: includes/class-streaming-connect.php:701
+msgid "Switch or create an account"
+msgstr ""
+
+#: includes/class-streaming-connect.php:704
+msgid "Request setup or account support"
+msgstr ""
+
+#: includes/class-streaming-connect.php:713
+msgid "Connect to VideoWhisper"
+msgstr ""
+
+#: includes/class-streaming-connect.php:713
+msgid "Optional turnkey setup: request a free trial streaming account where offered, or connect an existing paid account and configure compatible settings automatically. Manual server settings remain available without connecting. Availability, quotas and trial terms are determined by the provider."
+msgstr ""
+
+#: includes/class-streaming-connect.php:717
+msgid "Choose a different contact name with at least three characters. Use your own name and avoid reserved names such as Admin."
+msgstr ""
+
+#: includes/class-streaming-connect.php:718
+msgid "This email is already registered. Use the existing contact form below to request a login code."
+msgstr ""
+
+#: includes/class-streaming-connect.php:719
+msgid "Too many registration attempts. Wait before trying again. If a code has arrived, use the existing contact form."
+msgstr ""
+
+#: includes/class-streaming-connect.php:720
+msgid "Registration could not be confirmed. Check your email address and the required fields. If a code has arrived, use the existing contact form."
+msgstr ""
+
+#: includes/class-streaming-connect.php:723
+msgid "This provider needs the safe callback provisioning update. No callback or manual setting was changed. Use manual setup or ask the provider to enable the atomic callback API."
+msgstr ""
+
+#: includes/class-streaming-connect.php:724
+msgid "The request failed. Check the email code, selected account and provider availability. If you were configuring a callback, start a new review to verify the current value. Existing meeting settings were retained."
+msgstr ""
+
+#: includes/class-streaming-connect.php:725
+msgid "The support draft could not be prepared. Check the connection and try again."
+msgstr ""
+
+#: includes/class-streaming-connect.php:726
+msgid "The callback review expired or the account changed. Select the account again to review its current callback."
+msgstr ""
+
+#: includes/class-streaming-connect.php:727
+msgid "The provider could not use the proposed account name. You can retry with the default account name if you approve that option below."
+msgstr ""
+
+#: includes/class-streaming-connect.php:729
+msgid "Confirm your email"
+msgstr ""
+
+#: includes/class-streaming-connect.php:731
+msgid "Check your email for the latest code. Confirmation may finish creating the account requested during registration."
+msgstr ""
+
+#: includes/class-streaming-connect.php:731
+msgid "Email confirmation or login code"
+msgstr ""
+
+#: includes/class-streaming-connect.php:731
+msgid "Confirm email and finish account setup"
+msgstr ""
+
+#: includes/class-streaming-connect.php:733
+msgid "This CRM login session expired. Disconnect it below, then request a new email code. Imported manual settings continue to work."
+msgstr ""
+
+#: includes/class-streaming-connect.php:749
+msgid "Back to connected account"
+msgstr ""
+
+#: includes/class-streaming-connect.php:750
+msgid "Your streaming accounts"
+msgstr ""
+
+#: includes/class-streaming-connect.php:750
+msgid "Streaming account"
+msgstr ""
+
+#: includes/class-streaming-connect.php:750
+msgid "Setup"
+msgstr ""
+
+#: includes/class-streaming-connect.php:755
+msgid "Related to this site"
+msgstr ""
+
+#: includes/class-streaming-connect.php:757
+msgid "Use this account"
+msgstr ""
+
+#: includes/class-streaming-connect.php:757
+msgid "Use account and configure callback"
+msgstr ""
+
+#: includes/class-streaming-connect.php:759
+msgid "Refresh account list"
+msgstr ""
+
+#: includes/class-streaming-connect.php:762
+msgid "Proposed account name"
+msgstr ""
+
+#. translators: %s: account name returned after an account creation request.
+#: includes/class-streaming-connect.php:765
+#, php-format
+msgid "Account returned by the provider: %s"
+msgstr ""
+
+#: includes/class-streaming-connect.php:768
+msgid "Allow the provider’s default name if it cannot use the proposed name."
+msgstr ""
+
+#: includes/class-streaming-connect.php:769
+msgid "Create a testing account for this website under the provider’s current free-account terms and quota. This may send an account email. Existing domain accounts are not replaced."
+msgstr ""
+
+#: includes/class-streaming-connect.php:769
+msgid "Create testing account"
+msgstr ""
+
+#: includes/class-streaming-connect.php:771
+msgid "The provider is not offering another testing account for this contact right now."
+msgstr ""
+
+#: includes/class-streaming-connect.php:779
+msgid "Existing VideoWhisper contact"
+msgstr ""
+
+#: includes/class-streaming-connect.php:780
+msgid "Email a login code"
+msgstr ""
+
+#: includes/class-streaming-connect.php:781
+msgid "Already have a code?"
+msgstr ""
+
+#: includes/class-streaming-connect.php:783
+msgid "Connect with this code"
+msgstr ""
+
+#: includes/class-streaming-connect.php:787
+msgid "Load registration form"
+msgstr ""
+
+#: includes/class-streaming-connect.php:793
+msgid "Website"
+msgstr ""
+
+#: includes/class-streaming-connect.php:799
+msgid "Select at least one option."
+msgstr ""
+
+#: includes/class-streaming-connect.php:807
+msgid "Select an option"
+msgstr ""
+
+#: includes/class-streaming-connect.php:816
+msgid "I accept the displayed registration terms and request a free testing account for this website where offered."
+msgstr ""
+
+#: includes/class-streaming-connect.php:816
+msgid "Register with VideoWhisper"
+msgstr ""
+
+#: includes/class-streaming-connect.php:817
+msgid "Registration terms"
+msgstr ""
+
+#: includes/class-streaming-connect.php:825
+msgid "Disconnect CRM session"
+msgstr ""
+
+#: includes/class-streaming-connect.php:825
+msgid "Disconnecting removes this administrator’s local CRM session only. Imported manual settings, meetings and provider accounts are retained; remote session retention and revocation follow provider policy."
+msgstr ""
+
+#: includes/labels.php:6
+msgid "A device is busy or could not start. Close other applications using it and retry."
+msgstr ""
+
+#: includes/labels.php:7
+msgid "A selected device is unavailable. Refresh the device list and choose another device."
+msgstr ""
+
+#: includes/labels.php:8
+msgid "Anyone with this link can join this public room."
+msgstr ""
+
+#: includes/labels.php:9
+msgid "Anyone with this private invitation can join. Keep its access key private."
+msgstr ""
+
+#: includes/labels.php:10
+msgid "Apply selected devices"
+msgstr ""
+
+#: includes/labels.php:11
+msgid "Ask the meeting owner for an invitation link."
+msgstr ""
+
+#: includes/labels.php:12
+msgid "Camera"
+msgstr ""
+
+#: includes/labels.php:13
+msgid "Camera and microphone access requires HTTPS and a browser with media support. You can still join without media."
+msgstr ""
+
+#: includes/labels.php:14
+msgid "Camera and microphone access requires HTTPS. Joining without media is still available."
+msgstr ""
+
+#: includes/labels.php:15
+msgid "Camera or microphone permission was denied. Update browser permissions, choose other devices, or join without media."
+msgstr ""
+
+#: includes/labels.php:16
+msgid "Camera or microphone unavailable. Choose another device or join without media."
+msgstr ""
+
+#: includes/labels.php:17
+msgid "Camera, microphone & diagnostics"
+msgstr ""
+
+#: includes/labels.php:19
+msgid "Check selected devices"
+msgstr ""
+
+#: includes/labels.php:20
+msgid "Checking devices…"
+msgstr ""
+
+#: includes/labels.php:21
+msgid "Close chat"
+msgstr ""
+
+#: includes/labels.php:22
+msgid "Close devices and diagnostics"
+msgstr ""
+
+#: includes/labels.php:23
+msgid "Close invitations"
+msgstr ""
+
+#: includes/labels.php:24
+msgid "Close people"
+msgstr ""
+
+#: includes/labels.php:25
+msgid "Conference error"
+msgstr ""
+
+#: includes/labels.php:26
+msgid "Conference not configured"
+msgstr ""
+
+#: includes/labels.php:27
+msgid "Connected"
+msgstr ""
+
+#: includes/labels.php:28
+msgid "Connected peer connections"
+msgstr ""
+
+#: includes/labels.php:29
+msgid "Connecting…"
+msgstr ""
+
+#: includes/labels.php:30
+msgid "Connection diagnostics"
+msgstr ""
+
+#: includes/labels.php:31
+msgid "Connection failed. Check your server settings or reload to retry."
+msgstr ""
+
+#: includes/labels.php:32
+msgid "Copy diagnostics"
+msgstr ""
+
+#: includes/labels.php:33
+msgid "Copy invitation link"
+msgstr ""
+
+#: includes/labels.php:34
+msgid "Decoded video frames"
+msgstr ""
+
+#: includes/labels.php:35
+msgid "Device name available after permission"
+msgstr ""
+
+#: includes/labels.php:36
+msgid "Device names may require browser permission. Checking devices is local and does not join the meeting."
+msgstr ""
+
+#: includes/labels.php:37
+msgid "Devices & connection"
+msgstr ""
+
+#: includes/labels.php:38
+msgid "Diagnostics copied"
+msgstr ""
+
+#: includes/labels.php:39
+msgid "Direct peer connection"
+msgstr ""
+
+#: includes/labels.php:40
+msgid "Disable push to talk"
+msgstr ""
+
+#: includes/labels.php:41
+msgid "Display name"
+msgstr ""
+
+#: includes/labels.php:42
+msgid "Do not use a camera"
+msgstr ""
+
+#: includes/labels.php:43
+msgid "Do not use a microphone"
+msgstr ""
+
+#: includes/labels.php:44
+msgid "Enable push to talk"
+msgstr ""
+
+#: includes/labels.php:45
+msgid "Enter a message of up to 2000 characters."
+msgstr ""
+
+#: includes/labels.php:47
+msgid "Guest"
+msgstr ""
+
+#: includes/labels.php:48
+msgid "Hand raised"
+msgstr ""
+
+#: includes/labels.php:49
+msgid "Hold the button, or focus it and hold Space or Enter, to speak. Release to mute. Turning push to talk off leaves the microphone muted."
+msgstr ""
+
+#: includes/labels.php:50
+msgid "Hold to talk"
+msgstr ""
+
+#: includes/labels.php:51
+msgid "Host"
+msgstr ""
+
+#: includes/labels.php:52
+msgid "I agree to connect to the configured signaling service and share media with participants when enabled."
+msgstr ""
+
+#: includes/labels.php:53
+#: includes/management.php:107
+#: includes/meetings.php:90
+msgid "Invitation link"
+msgstr ""
+
+#: includes/labels.php:54
+msgid "Invitation link copied."
+msgstr ""
+
+#: includes/labels.php:55
+msgid "Invitation shared."
+msgstr ""
+
+#: includes/labels.php:56
+msgid "Invite"
+msgstr ""
+
+#: includes/labels.php:57
+msgid "Invite participants"
+msgstr ""
+
+#: includes/labels.php:58
+msgid "Join meeting"
+msgstr ""
+
+#: includes/labels.php:59
+msgid "Join the meeting before continuing."
+msgstr ""
+
+#: includes/labels.php:60
+msgid "Joining meeting…"
+msgstr ""
+
+#: includes/labels.php:61
+msgid "Leave"
+msgstr ""
+
+#: includes/labels.php:62
+msgid "Loading meeting"
+msgstr ""
+
+#: includes/labels.php:63
+msgid "Lock meeting"
+msgstr ""
+
+#: includes/labels.php:64
+msgid "Lower hand"
+msgstr ""
+
+#: includes/labels.php:65
+msgid "Media connection failed. Leave and rejoin to retry."
+msgstr ""
+
+#: includes/labels.php:66
+msgid "Media route"
+msgstr ""
+
+#: includes/labels.php:67
+msgid "Media signaling was rejected."
+msgstr ""
+
+#: includes/labels.php:69
+msgid "Microphone"
+msgstr ""
+
+#: includes/labels.php:70
+msgid "Mute all guests"
+msgstr ""
+
+#: includes/labels.php:71
+msgid "Mute microphone"
+msgstr ""
+
+#: includes/labels.php:72
+msgid "Not connected"
+msgstr ""
+
+#: includes/labels.php:73
+msgid "Only aggregate counters are shown. Addresses, credentials, room invitations and chat are excluded."
+msgstr ""
+
+#: includes/labels.php:74
+msgid "Open the same invitation in another browser or send it to your participants. Creating another room starts a separate meeting."
+msgstr ""
+
+#: includes/labels.php:75
+msgid "Packets lost"
+msgstr ""
+
+#: includes/labels.php:76
+msgid "Participant"
+msgstr ""
+
+#: includes/labels.php:77
+msgid "Participants must sign in on this site before joining."
+msgstr ""
+
+#: includes/labels.php:78
+msgid "People"
+msgstr ""
+
+#: includes/labels.php:79
+msgid "Pin"
+msgstr ""
+
+#: includes/labels.php:80
+msgid "Preparing VideoWhisper conference configuration."
+msgstr ""
+
+#: includes/labels.php:81
+msgid "Private room · invitation required"
+msgstr ""
+
+#. translators: %s: randomly generated room suffix.
+#: includes/labels.php:82
+#: includes/management.php:77
+msgid "Public room"
+msgstr ""
+
+#: includes/labels.php:83
+msgid "Publishing this stream is not permitted."
+msgstr ""
+
+#: includes/labels.php:84
+msgid "Push to talk: hold to speak"
+msgstr ""
+
+#: includes/labels.php:85
+msgid "Raise hand"
+msgstr ""
+
+#: includes/labels.php:86
+msgid "Receive rate (kbps)"
+msgstr ""
+
+#: includes/labels.php:87
+msgid "Received audio bytes"
+msgstr ""
+
+#: includes/labels.php:88
+msgid "Reconnecting to the meeting…"
+msgstr ""
+
+#: includes/labels.php:89
+msgid "Refresh device list"
+msgstr ""
+
+#: includes/labels.php:90
+msgid "Relayed through TURN"
+msgstr ""
+
+#: includes/labels.php:91
+msgid "Remove"
+msgstr ""
+
+#: includes/labels.php:92
+msgid "Request mute"
+msgstr ""
+
+#: includes/labels.php:93
+msgid "Round trip (ms)"
+msgstr ""
+
+#: includes/labels.php:94
+msgid "Screen"
+msgstr ""
+
+#: includes/labels.php:95
+msgid "Screen sharing was cancelled or unavailable."
+msgstr ""
+
+#: includes/labels.php:96
+msgid "Select and copy the invitation link below."
+msgstr ""
+
+#: includes/labels.php:97
+msgid "Selected devices are available. No connection was started."
+msgstr ""
+
+#: includes/labels.php:98
+msgid "Selected devices are now in use."
+msgstr ""
+
+#: includes/labels.php:99
+msgid "Send message"
+msgstr ""
+
+#: includes/labels.php:100
+msgid "Sent video frames"
+msgstr ""
+
+#: includes/labels.php:101
+msgid "Session ended. Reload the page to rejoin."
+msgstr ""
+
+#: includes/labels.php:102
+msgid "Share invitation"
+msgstr ""
+
+#: includes/labels.php:103
+msgid "Share screen"
+msgstr ""
+
+#: includes/labels.php:104
+msgid "Sharing cancelled. You can copy the link instead."
+msgstr ""
+
+#: includes/labels.php:105
+msgid "Sign-in required"
+msgstr ""
+
+#: includes/labels.php:106
+#: includes/setup.php:137
+msgid "Signaling"
+msgstr ""
+
+#: includes/labels.php:108
+msgid "Spotlight"
+msgstr ""
+
+#: includes/labels.php:109
+msgid "Start camera"
+msgstr ""
+
+#: includes/labels.php:110
+msgid "Stop camera"
+msgstr ""
+
+#: includes/labels.php:111
+msgid "Stop sharing"
+msgstr ""
+
+#: includes/labels.php:113
+msgid "System default camera"
+msgstr ""
+
+#: includes/labels.php:114
+msgid "System default microphone"
+msgstr ""
+
+#: includes/labels.php:115
+msgid "The configured server plan cannot publish this stream."
+msgstr ""
+
+#: includes/labels.php:116
+msgid "The device list could not be read. Check browser permissions."
+msgstr ""
+
+#: includes/labels.php:117
+msgid "The media signaling request is invalid."
+msgstr ""
+
+#: includes/labels.php:118
+msgid "The meeting request is invalid."
+msgstr ""
+
+#: includes/labels.php:119
+msgid "Theme: dark. Switch to system."
+msgstr ""
+
+#: includes/labels.php:120
+msgid "Theme: light. Switch to dark."
+msgstr ""
+
+#: includes/labels.php:121
+msgid "Theme: system. Switch to light."
+msgstr ""
+
+#: includes/labels.php:122
+msgid "This action requires a host."
+msgstr ""
+
+#: includes/labels.php:123
+msgid "This browser session is already in the meeting."
+msgstr ""
+
+#: includes/labels.php:124
+msgid "This meeting is full."
+msgstr ""
+
+#: includes/labels.php:125
+msgid "This meeting is locked."
+msgstr ""
+
+#: includes/labels.php:126
+msgid "This server needs the conference extension."
+msgstr ""
+
+#: includes/labels.php:127
+msgid "Too many requests. Please wait."
+msgstr ""
+
+#: includes/labels.php:128
+msgid "Unavailable device; choose another"
+msgstr ""
+
+#: includes/labels.php:129
+msgid "Unknown status."
+msgstr ""
+
+#: includes/labels.php:130
+msgid "Unlock meeting"
+msgstr ""
+
+#: includes/labels.php:131
+msgid "Unmute microphone"
+msgstr ""
+
+#: includes/labels.php:132
+msgid "Use camera and microphone"
+msgstr ""
+
+#: includes/labels.php:133
+msgid "Video meeting"
+msgstr ""
+
+#: includes/labels.php:134
+msgid "Waiting for media"
+msgstr ""
+
+#: includes/labels.php:135
+msgid "You cannot join this meeting."
+msgstr ""
+
+#: includes/labels.php:136
+msgid "You were removed from this meeting."
+msgstr ""
+
+#: includes/labels.php:137
+msgid "Your hand is raised."
+msgstr ""
+
+#: includes/labels.php:138
+msgid "Your screen"
+msgstr ""
+
+#: includes/labels.php:139
+msgid "Your session expired. Reload the page to rejoin."
+msgstr ""
+
+#: includes/labels.php:140
+msgid "hand raised"
+msgstr ""
+
+#: includes/labels.php:141
+msgid "locked"
+msgstr ""
+
+#: includes/management.php:58
+#: includes/management.php:85
+msgid "Sign in to manage conferences."
+msgstr ""
+
+#: includes/management.php:59
+msgid "Invalid conference request."
+msgstr ""
+
+#: includes/management.php:73
+#: includes/management.php:109
+msgid "Edit conference"
+msgstr ""
+
+#: includes/management.php:76
+msgid "Room name"
+msgstr ""
+
+#. translators: %s: randomly generated room suffix.
+#: includes/management.php:76
+#, php-format
+msgid "Video meeting %s"
+msgstr ""
+
+#. translators: %s: randomly generated room suffix.
+#: includes/management.php:77
+msgid "Room access"
+msgstr ""
+
+#. translators: %s: randomly generated room suffix.
+#: includes/management.php:77
+#: includes/meetings.php:84
+msgid "Signed-in members"
+msgstr ""
+
+#. translators: %s: randomly generated room suffix.
+#: includes/management.php:77
+msgid "Private invitation with access key"
+msgstr ""
+
+#: includes/management.php:78
+msgid "Publication"
+msgstr ""
+
+#: includes/management.php:78
+msgid "Published"
+msgstr ""
+
+#: includes/management.php:78
+#: includes/management.php:108
+msgid "Draft"
+msgstr ""
+
+#: includes/management.php:79
+msgid "Replace the private invitation key when saving."
+msgstr ""
+
+#: includes/management.php:80
+msgid "Site access rules also apply. A private invitation never bypasses a site role restriction."
+msgstr ""
+
+#: includes/management.php:81
+msgid "Save conference"
+msgstr ""
+
+#: includes/management.php:85
+msgid "Sign in"
+msgstr ""
+
+#: includes/management.php:86
+msgid "Your role cannot manage conference rooms. Contact the site administrator."
+msgstr ""
+
+#: includes/management.php:99
+msgid "Conference reservations connected."
+msgstr ""
+
+#: includes/management.php:99
+msgid "Reservations could not be connected. Check event ownership, attendee capacity, and the registration page."
+msgstr ""
+
+#: includes/management.php:99
+msgid "Conference saved."
+msgstr ""
+
+#: includes/management.php:99
+msgid "Conference moved to Trash."
+msgstr ""
+
+#: includes/management.php:99
+msgid "This conference changed. Reload the page before editing it again."
+msgstr ""
+
+#: includes/management.php:99
+msgid "The request could not be completed. Check your permissions, reload the page and retry."
+msgstr ""
+
+#: includes/management.php:103
+msgid "Create another conference"
+msgstr ""
+
+#: includes/management.php:107
+#: includes/meetings.php:76
+#: includes/meetings.php:89
+#: videowhisper-video-conference.php:97
+msgid "Open conference"
+msgstr ""
+
+#: includes/management.php:112
+msgid "Move to Trash"
+msgstr ""
+
+#: includes/management.php:116
+msgid "No conference rooms yet."
+msgstr ""
+
+#: includes/management.php:118
+msgid "Previous rooms"
+msgstr ""
+
+#: includes/management.php:119
+msgid "Next rooms"
+msgstr ""
+
+#: includes/meetings.php:41
+msgid "Video Conferences"
+msgstr ""
+
+#: includes/meetings.php:42
+msgid "Add Video Conference"
+msgstr ""
+
+#: includes/meetings.php:81
+msgid "Meeting access and invitations"
+msgstr ""
+
+#: includes/meetings.php:83
+msgid "Who can join?"
+msgstr ""
+
+#: includes/meetings.php:84
+msgid "Private — invitation with access key"
+msgstr ""
+
+#: includes/meetings.php:84
+msgid "Public — anyone with the room URL"
+msgstr ""
+
+#: includes/meetings.php:87
+msgid "Meeting editors are hosts. Private invitations allow guests with the complete link; treat the access key as confidential. Existing meetings keep their access setting."
+msgstr ""
+
+#: includes/meetings.php:91
+msgid "Publish the meeting to open it and share its invitation."
+msgstr ""
+
+#: includes/meetings.php:92
+msgid "Replace the private access key when saving. Previous invitations stop working for new connections."
+msgstr ""
+
+#: includes/meetings.php:93
+msgid "Optional shortcode for another page:"
+msgstr ""
+
+#: includes/meetings.php:114
+msgid "Join conference"
+msgstr ""
+
+#: includes/meetings.php:115
+msgid "This meeting is not published. Ask its owner to publish it first."
+msgstr ""
+
+#: includes/meetings.php:116
+msgid "Site access rules restrict this conference. Sign in with an allowed account or contact the administrator."
+msgstr ""
+
+#: includes/meetings.php:116
+#: includes/meetings.php:117
+msgid "Sign in to join"
+msgstr ""
+
+#: includes/meetings.php:117
+msgid "This meeting requires a site account. Sign in, then open the invitation again."
+msgstr ""
+
+#: includes/meetings.php:118
+msgid "This private room requires its access key. Open the complete invitation or enter the key from the meeting owner."
+msgstr ""
+
+#: includes/meetings.php:121
+msgid "Access key"
+msgstr ""
+
+#: includes/meetings.php:121
+msgid "Open meeting"
+msgstr ""
+
+#: includes/setup.php:95
+msgid "You cannot create conference rooms."
+msgstr ""
+
+#: includes/setup.php:106
+msgid "Private conference test"
+msgstr ""
+
+#: includes/setup.php:111
+msgid "The private test room could not be created."
+msgstr ""
+
+#: includes/setup.php:124
+#: videowhisper-video-conference.php:81
+msgid "First call checklist"
+msgstr ""
+
+#: includes/setup.php:127
+msgid "Configure the server"
+msgstr ""
+
+#: includes/setup.php:128
+msgid "Server and account settings are saved."
+msgstr ""
+
+#: includes/setup.php:128
+msgid "Save the server origin, account and token before running checks."
+msgstr ""
+
+#: includes/setup.php:129
+#: videowhisper-video-conference.php:56
+msgid "Manual server settings"
+msgstr ""
+
+#: includes/setup.php:132
+msgid "Test signaling, callback and TURN"
+msgstr ""
+
+#: includes/setup.php:133
+msgid "Runs from this browser against your configured server. The check tests a TURN relay allocation and uses no camera or microphone."
+msgstr ""
+
+#: includes/setup.php:135
+msgid "Run connection checks"
+msgstr ""
+
+#: includes/setup.php:137
+#: includes/setup.php:138
+#: includes/setup.php:139
+msgid "Not checked"
+msgstr ""
+
+#: includes/setup.php:138
+msgid "Callback"
+msgstr ""
+
+#: includes/setup.php:139
+msgid "TURN"
+msgstr ""
+
+#: includes/setup.php:143
+msgid "Make a private test call"
+msgstr ""
+
+#: includes/setup.php:144
+msgid "Open the room and share its invitation with a second participant. Check devices in the lobby, join with consent and confirm you can hear and see each other."
+msgstr ""
+
+#: includes/setup.php:146
+msgid "Your Access settings require guests to sign in with an allowed role. Use an eligible second account to test."
+msgstr ""
+
+#: includes/setup.php:149
+msgid "Open private test room"
+msgstr ""
+
+#: includes/setup.php:150
+msgid "Manage test room"
+msgstr ""
+
+#: includes/setup.php:151
+msgid "Test invitation link"
+msgstr ""
+
+#: includes/setup.php:153
+msgid "Copy invite"
+msgstr ""
+
+#: includes/setup.php:159
+msgid "Create private test room"
+msgstr ""
+
+#: includes/setup.php:168
+msgid "Checking…"
+msgstr ""
+
+#: includes/setup.php:169
+msgid "WebSocket connected. Conference admission was refused or timed out. Verify the account and conference support."
+msgstr ""
+
+#: includes/setup.php:170
+msgid "Could not open the WebSocket. Check the server URL, TLS and network access."
+msgstr ""
+
+#: includes/setup.php:171
+msgid "Connected to the conference service."
+msgstr ""
+
+#: includes/setup.php:172
+msgid "This WordPress callback verified the test ticket."
+msgstr ""
+
+#: includes/setup.php:173
+msgid "This WordPress site did not verify the test ticket. Check the account token and loginURL, then refresh the signaling account."
+msgstr ""
+
+#: includes/setup.php:174
+msgid "WordPress could not run the check. Reload the page and confirm the server settings."
+msgstr ""
+
+#: includes/setup.php:175
+msgid "Skipped until the conference service connects."
+msgstr ""
+
+#: includes/setup.php:176
+msgid "The signaling server did not supply a TURN relay. Ask the server operator to configure TURN."
+msgstr ""
+
+#: includes/setup.php:177
+msgid "Allocated a TURN relay from this browser. Confirm media in the private test call."
+msgstr ""
+
+#: includes/setup.php:178
+msgid "No TURN relay was allocated. Check the relay configuration and try another network."
+msgstr ""
+
+#: includes/setup.php:179
+msgid "Invitation copied."
+msgstr ""
+
+#: includes/setup.php:180
+msgid "Select and copy the invitation link."
+msgstr ""
+
+#: videowhisper-video-conference.php:31
+#: videowhisper-video-conference.php:102
+msgid "Conference settings"
+msgstr ""
+
+#: videowhisper-video-conference.php:31
+msgid "Settings"
+msgstr ""
+
+#: videowhisper-video-conference.php:43
+msgid "Enter an HTTPS signaling server origin, without credentials, a query or a fragment."
+msgstr ""
+
+#: videowhisper-video-conference.php:56
+msgid "First call"
+msgstr ""
+
+#: videowhisper-video-conference.php:56
+msgid "App"
+msgstr ""
+
+#: videowhisper-video-conference.php:65
+msgid "Video Conference settings"
+msgstr ""
+
+#: videowhisper-video-conference.php:69
+msgid "Conference settings tabs"
+msgstr ""
+
+#: videowhisper-video-conference.php:82
+msgid "Configure a dedicated VideoWhisper server account with the conference extension enabled. Manual setup does not register an account or contact the CRM."
+msgstr ""
+
+#: videowhisper-video-conference.php:83
+msgid "Turnkey streaming setup with VideoWhisper"
+msgstr ""
+
+#: videowhisper-video-conference.php:83
+msgid "Use the VideoWhisper connection tab to request a free trial streaming account where offered, or connect an existing paid account and configure compatible server settings automatically. Manual setup remains available below."
+msgstr ""
+
+#: videowhisper-video-conference.php:85
+msgid "Signaling server origin"
+msgstr ""
+
+#: videowhisper-video-conference.php:85
+msgid "Account token (leave blank to retain)"
+msgstr ""
+
+#: videowhisper-video-conference.php:88
+msgid "Server callback"
+msgstr ""
+
+#: videowhisper-video-conference.php:89
+msgid "Set this URL as loginURL for a dedicated server account. Do not replace callbacks belonging to another plugin. The token stays on the server; browsers receive expiring room credentials."
+msgstr ""
+
+#: videowhisper-video-conference.php:90
+msgid "Create and publish a Video Conference, choose its access setting, then use Open conference and Invite. A shortcode is optional. Check the provider terms and privacy policy before enabling meetings."
+msgstr ""
+
+#: videowhisper-video-conference.php:91
+msgid "Optional managed hosting"
+msgstr ""
+
+#: videowhisper-video-conference.php:91
+msgid "Setup help"
+msgstr ""
+
+#: videowhisper-video-conference.php:97
+msgid "Open this meeting to sign in or enter its private access key."
+msgstr ""
+
+#: videowhisper-video-conference.php:100
+#: videowhisper-video-conference.php:189
+msgid "Ask the administrator to configure the conference server."
+msgstr ""
+
+#: videowhisper-video-conference.php:108
+msgid "Video conference"
+msgstr ""
+
+#: videowhisper-video-conference.php:179
+msgid "This meeting does not exist. Check the invitation link."
+msgstr ""
+
+#: videowhisper-video-conference.php:184
+msgid "This meeting is unavailable for this account."
+msgstr ""
+
+#: videowhisper-video-conference.php:187
+#: videowhisper-video-conference.php:219
+msgid "This meeting has ended."
+msgstr ""
+
+#: videowhisper-video-conference.php:219
+msgid "The booked conference ended or your reservation changed."
+msgstr ""

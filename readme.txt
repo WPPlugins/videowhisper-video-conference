@@ -4,7 +4,7 @@ Tags: video conference, webrtc, meetings, video chat
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.8.4
+Stable tag: 0.8.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -145,6 +145,9 @@ https://www.videowhisper.com/view.php?p=Terms+of+Use
 https://www.videowhisper.com/view.php?p=Privacy+Policy
 
 == Changelog ==
+
+= 0.8.5 =
+* Give clear guidance when registration needs a different name, an existing contact login or a retry.
 
 = 0.8.4 =
 
