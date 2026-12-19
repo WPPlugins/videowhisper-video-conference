@@ -1,5 +1,5 @@
 <?php
-/** Generated streaming account client v1; source wordpress/tools/connect, revision 941584472bdd with blank choice and registration error backports. */
+/** Generated streaming account client v1; source wordpress/tools/connect, revision d7a34d5affb1. */
 namespace VWCONF\StreamingConnect;
 defined( 'ABSPATH' ) || exit;
 
@@ -55,7 +55,7 @@ trait ConnectCore {
             $query = array();
             wp_parse_str( wp_parse_url( $page, PHP_URL_QUERY ) ?? '', $query );
             if ( current_user_can( 'manage_options' ) && self::connect_query( 'page' ) === ( $query['page'] ?? '' ) ) {
-                wp_enqueue_style( $slug . '-connect', plugins_url( $file, __FILE__ ), array(), '941584472bdd' );
+                wp_enqueue_style( $slug . '-connect', plugins_url( $file, __FILE__ ), array(), 'd7a34d5affb1' );
             }
         } );
     }
@@ -174,11 +174,13 @@ trait ConnectCore {
 final class Connection {
     use ConnectCore;
 
+
     private static array $adapter = array();
     public static function boot( array $adapter ): void {
         self::$adapter = $adapter;
         self::connect_styles( $adapter['slug'], $adapter['page'], 'class-streaming-connect.css' );
         add_action( 'admin_post_' . $adapter['action'], array( __CLASS__, 'post' ) );
+        if ( ! empty( $adapter['legacy_callbacks'] ) ) return;
         add_action( 'rest_api_init', array( __CLASS__, 'register_proof' ), 20 );
         add_filter( 'rest_dispatch_request', static function ( $result, $request, $route ) {
             return null === $result && '/videowhisper-streaming-connect/v1/proof' === $route && 'POST' === $request->get_method() && self::$adapter['slug'] === $request->get_param('plugin') ? self::proof( $request ) : $result;
@@ -186,8 +188,13 @@ final class Connection {
     }
     private static function key(): string { return self::$adapter['option'] . '_' . get_current_blog_id() . '_' . get_current_user_id(); }
     private static function state(): array {
-        $value = get_option( self::key(), array() );
-        return is_array( $value ) ? $value : array();
+        $value = get_option( self::key(), null );
+        if ( null === $value && isset( self::$adapter['previous'] ) ) $value = ( self::$adapter['previous'] )();
+        $state = is_array( $value ) && empty( $value['ignore_previous'] ) ? $value : array();
+        if ( isset( self::$adapter['current_account'], $state['selected_name'] ) && $state['selected_name'] !== ( self::$adapter['current_account'] )() ) {
+            unset( $state['selected_name'], $state['selected_id'], $state['account_details'], $state['callback_required'] );
+        }
+        return $state;
     }
     private static function save( array $state ): void { update_option( self::key(), $state, false ); }
     private static function failure(): \RuntimeException { return new \RuntimeException( 'connection_request_failed' ); }
@@ -201,7 +208,7 @@ final class Connection {
         if ( ! in_array( $operation, array( 'config', 'register', 'login', 'confirm', 'accounts', 'account_new', 'settings', 'callback-capabilities', 'callback-provision', 'support-intake' ), true ) ) throw self::failure();
         $payload = null;
         if ( ! in_array( $operation, array( 'config', 'callback-capabilities' ), true ) ) {
-            $body['client_plugin'] = self::$adapter['slug'];
+            $body['client_plugin'] = self::$adapter['provider_slug'] ?? self::$adapter['slug'];
             $body['client_site_url'] = home_url( '/' );
             $payload = $body;
         }
@@ -220,10 +227,54 @@ final class Connection {
         return $data;
     }
     private static function credentials( array $state ): array {
+        if ( ! empty( $state['shared_contact'] ) ) {
+            $contact = self::shared_contact();
+            if ( ! $contact || ( $state['contact_id'] ?? null ) !== $contact['contact_id'] ) throw new \RuntimeException( 'shared_contact_changed' );
+            $state = $contact + $state;
+        }
         if ( empty( $state['consent'] ) || ! is_int( $state['contact_id'] ?? null ) || $state['contact_id'] < 1 ||
             ! is_string( $state['remote_token'] ?? null ) || ! preg_match( '/\A[A-Za-z0-9_.-]{20,512}\z/', $state['remote_token'] ) ||
-            ! is_int( $state['expires'] ?? null ) || $state['expires'] <= time() ) throw self::failure();
+            ! is_int( $state['expires'] ?? null ) || ( 0 !== $state['expires'] && $state['expires'] <= time() ) ) throw self::failure();
         return array( 'contact_id' => $state['contact_id'], 'remote_token' => $state['remote_token'] );
+    }
+
+    /** A product uses the trusted site's contact only after a native administrator opts in. */
+    private static function shared_contact(): array {
+        if ( ! current_user_can( 'manage_options' ) ) return array();
+        /** @var array $source Trusted local provider. Credentials are consumed only in PHP. */
+        $source = apply_filters( 'videowhisper_connect_contact_source_v1', array(), self::$adapter['slug'] );
+        if ( ! $source ) $source = apply_filters( 'vwsm_onboarding_contact_source_v1', array() );
+        if ( ! is_array( $source ) || self::provider() !== ( $source['origin'] ?? null ) ||
+            ! is_scalar( $source['contact_id'] ?? null ) || absint( $source['contact_id'] ) < 1 ||
+            ! is_scalar( $source['expires'] ?? null ) || ( 0 !== (int) $source['expires'] && (int) $source['expires'] <= time() ) ||
+            ! is_string( $source['remote_token'] ?? null ) || ! preg_match( '/\A[A-Za-z0-9_.-]{20,512}\z/', $source['remote_token'] ) ) return array();
+        return array(
+            'contact_id' => absint( $source['contact_id'] ),
+            'remote_token' => $source['remote_token'],
+            'expires' => (int) $source['expires'],
+            'account_token' => is_string( $source['account_token'] ?? null ) ? $source['account_token'] : '',
+            'label' => self::label( $source['label'] ?? '' ),
+        );
+    }
+
+    private static function contact_revision( array $contact ): string {
+        return hash_hmac( 'sha256', wp_json_encode( array( $contact, self::key(), wp_get_session_token() ) ), wp_salt( 'auth' ) );
+    }
+
+    /** One active streaming product owns an account's login callback on this site. */
+    private static function account_in_use( string $token ): bool {
+        $products = array(
+            'ppv-live-webcams' => array( 'VWliveWebcams', 'VWliveWebcamsOptions', 'vwsToken' ),
+            'videowhisper-live-streaming-integration' => array( 'VWliveStreaming', 'VWliveStreamingOptions', 'vwsToken' ),
+            'webcam-2way-videochat' => array( 'VWvideoChat', 'VWvideoChatOptions', 'vwsToken' ),
+            'videowhisper-video-conference' => array( null, 'vwconf_settings', 'token' ),
+        );
+        foreach ( $products as $slug => list( $host, $option, $key ) ) {
+            if ( self::$adapter['slug'] === $slug || ( $host ? ! class_exists( $host, false ) : ! function_exists( 'vwconf_settings' ) ) ) continue;
+            $existing = get_option( $option, array() );
+            if ( is_array( $existing ) && is_string( $existing[ $key ] ?? null ) && hash_equals( $token, $existing[ $key ] ) ) return true;
+        }
+        return false;
     }
     private static function form_config( $data ): array {
         if ( ! is_array( $data ) || ! is_array( $data['form'] ?? null ) || ! is_array( $data['fields'] ?? null ) || count( $data['fields'] ) > 60 ) throw self::failure();
@@ -280,8 +331,17 @@ final class Connection {
         $host = self::site_host( home_url( '/' ) );
         $state['accounts'] = array();
         $state['site_accounts'] = array();
+        unset( $state['updater_account_id'] );
+        $shared = empty( $state['shared_contact'] ) ? array() : self::shared_contact();
+        $current = isset( self::$adapter['current_account'] ) ? ( self::$adapter['current_account'] )() : '';
         foreach ( $accounts as $id => $account ) {
             $state['accounts'][ $id ] = $account['name'];
+            if ( $current !== '' && $account['name'] === $current && empty( $state['selected_name'] ) ) {
+                $state['selected_id'] = $id;
+                $state['selected_name'] = $current;
+            }
+            if ( ( $shared['contact_id'] ?? 0 ) === ( $state['contact_id'] ?? null ) && ! empty( $shared['account_token'] ) &&
+                hash_equals( $shared['account_token'], $account['token'] ) ) $state['updater_account_id'] = $id;
             $associations = array( $account['lifecycle']['domain'] ?? null, $account['website'] ?? null, $account['domain'] ?? null, $account['site_url'] ?? null );
             foreach ( $associations as $association ) {
                 if ( '' !== $host && is_string( $association ) && strlen( $association ) <= 2048 && self::site_host( $association ) === $host ) {
@@ -348,7 +408,9 @@ final class Connection {
             if ( self::site_account( $state, (int) $id, $name, $host ) ) $local[ $id ] = $name;
             else $other[ $id ] = $name;
         }
-        return $local + $other;
+        $current = self::selected_id( $state );
+        $preferred = $current ?: ( $state['updater_account_id'] ?? 0 );
+        return array_intersect_key( $accounts, array( $preferred => true ) ) + $local + $other;
     }
     private static function quota_summary( array $state ): bool {
         $quota = is_array( $state['quota'] ?? null ) ? $state['quota'] : array();
@@ -359,7 +421,7 @@ final class Connection {
         }
         if ( isset( $quota['used'] ) && array_key_exists( 'remaining', $quota ) ) {
             $remaining = null === $quota['remaining'] ? __( 'Unlimited', 'videowhisper-video-conference' ) : number_format_i18n( $quota['remaining'] );
-            /* translators: 1: free or trial accounts counted by the provider, 2: available new slots. */
+            /* translators: 1: accounts counted toward the provider’s creation quota, 2: available new slots. */
             $format = 'organization' === $quota['scope'] ? __( 'Shared organization accounts in use: %1$s. Slots available to you: %2$s.', 'videowhisper-video-conference' ) : __( 'Accounts in use under your allowance: %1$s. Slots available: %2$s.', 'videowhisper-video-conference' );
             echo '<p>' . esc_html( sprintf( $format, number_format_i18n( $quota['used'] ), $remaining ) ) . '</p>';
         } else {
@@ -414,6 +476,52 @@ final class Connection {
     private static function review_session( array $credentials ): string {
         return hash_hmac( 'sha256', wp_json_encode( array( $credentials, home_url( '/' ), self::$adapter['slug'] ) ), wp_salt( 'auth' ) );
     }
+    /** Serialize the account binding and any reviewed callback change on this WordPress site. */
+    private static function apply_account( string $operation, array $state, array $credentials, array $account, array $details, array $inspection, ?array $review ): void {
+        global $wpdb;
+        $lock = 'vws_stream_account_' . md5( $wpdb->options );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Database session lock spans the binding and readback.
+        if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) ) throw new \RuntimeException( 'account_busy' );
+        try {
+            wp_cache_delete( 'alloptions', 'options' );
+            if ( self::account_in_use( $account['token'] ) ) throw new \RuntimeException( 'account_in_use' );
+            if ( 'confirm_callback' === $operation ) {
+                if ( $review['expected'] !== $inspection['expected'] || $review['desired'] !== $inspection['desired'] ||
+                    $review['account_name'] !== $account['name'] || ! hash_equals( $review['account_hash'], hash( 'sha256', $account['token'] ) ) ) throw new \RuntimeException( 'callback_changed' );
+                list( $inspection, $details ) = self::provision( $credentials, $account, $inspection, true );
+            } elseif ( $inspection['different'] && ! empty( self::$adapter['legacy_callbacks'] ) ) {
+                throw new \RuntimeException( 'account_callback_conflict' );
+            } elseif ( $inspection['different'] ) {
+                $caps = self::capabilities();
+                $next = array(
+                    'id' => bin2hex( random_bytes( 24 ) ), 'session' => self::review_session( $credentials ),
+                    'account_id' => (int) $account['id'], 'account_name' => $account['name'], 'account_hash' => hash( 'sha256', $account['token'] ),
+                    'expected' => $inspection['expected'], 'desired' => $inspection['desired'],
+                    'hosts' => $inspection['hosts'], 'different' => $inspection['different'], 'missing' => $inspection['missing'],
+                    'available' => true === ( $caps['reviewed_replacement'] ?? null ),
+                );
+                if ( ! set_transient( self::review_key(), $next, 10 * MINUTE_IN_SECONDS ) ) throw self::failure();
+                return; // A callback conflict always pauses for review, including ordinary import.
+            } elseif ( in_array( $operation, array( 'provision', 'callback_selected' ), true ) && $inspection['missing'] ) {
+                list( $inspection, $details ) = self::provision( $credentials, $account, $inspection, false );
+            }
+            if ( isset( self::$adapter['import_account'] ) ) {
+                ( self::$adapter['import_account'] )( $inspection['settings'], $account, $state, $details );
+            } else {
+                call_user_func( self::$adapter['import'], $inspection['settings'] );
+            }
+            $state['callback_required'] = $inspection['missing'];
+            $state['selected_id'] = (int) $account['id'];
+            $state['selected_name'] = $account['name'];
+            $state['account_details'] = self::account_details( $account, $details, $inspection );
+            self::save( $state );
+            delete_transient( self::review_key() );
+        } finally {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Release the database session lock.
+            $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+        }
+    }
+
     private static function provision( array $credentials, array $account, array $inspection, bool $replace ): array {
         if ( ! is_callable( self::$adapter['validate'] ?? null ) ) throw self::failure();
         $capabilities = self::capabilities();
@@ -442,7 +550,23 @@ final class Connection {
     public static function perform( string $operation, array $input ): void {
         if ( ! current_user_can( 'manage_options' ) ) throw self::failure();
         $state = self::state();
-        if ( 'disconnect' === $operation ) { delete_option( self::key() ); delete_transient( self::review_key() ); return; }
+        if ( 'disconnect' === $operation ) {
+            if ( isset( self::$adapter['previous'] ) ) self::save( array( 'ignore_previous' => true ) );
+            else delete_option( self::key() );
+            delete_transient( self::review_key() );
+            return;
+        }
+        if ( 'use_shared_contact' === $operation ) {
+            $contact = self::shared_contact();
+            $revision = self::text( $input, 'contact_revision', 64 );
+            if ( ! $contact || ! hash_equals( self::contact_revision( $contact ), $revision ) ) throw new \RuntimeException( 'shared_contact_changed' );
+            $next = array( 'contact_id' => $contact['contact_id'], 'shared_contact' => true, 'consent' => time() );
+            $response = self::request( 'accounts', self::credentials( $next ) );
+            if ( ! hash_equals( $revision, self::contact_revision( self::shared_contact() ) ) ) throw new \RuntimeException( 'shared_contact_changed' );
+            self::save( self::project_accounts( $next, $response, self::accounts( $response ) ) );
+            delete_transient( self::review_key() );
+            return;
+        }
         if ( in_array( $operation, array( 'load', 'login', 'register' ), true ) ) {
             if ( '1' !== ( $input['consent'] ?? '' ) ) throw self::failure();
             if ( 'load' === $operation ) {
@@ -504,6 +628,7 @@ final class Connection {
         $selected_actions = array( 'refresh_selected', 'sync_selected', 'callback_selected' );
         if ( ! in_array( $operation, array_merge( array( 'accounts', 'create', 'import', 'provision', 'confirm_callback' ), $selected_actions ), true ) ) throw self::failure();
         $on_selected = in_array( $operation, $selected_actions, true );
+        if ( ! empty( self::$adapter['legacy_callbacks'] ) && in_array( $operation, array( 'provision', 'confirm_callback', 'callback_selected' ), true ) ) throw self::failure();
         $selected_id = self::selected_id( $state );
         $creation = array();
         if ( 'create' === $operation ) {
@@ -531,6 +656,7 @@ final class Connection {
             $account = $accounts[ (int) $id ];
             $details = self::request( 'settings', $credentials + array( 'token' => $account['token'] ) );
             $inspection = self::inspect_account( $account, $details );
+            if ( ! empty( $state['shared_contact'] ) && ! hash_equals( $credentials['remote_token'], self::credentials( $state )['remote_token'] ) ) throw new \RuntimeException( 'shared_contact_changed' );
             if ( 'refresh_selected' === $operation ) {
                 $state['selected_id'] = (int) $id;
                 $state['selected_name'] = $account['name'];
@@ -538,30 +664,8 @@ final class Connection {
                 self::save( $state );
                 return;
             }
-            if ( 'confirm_callback' === $operation ) {
-                if ( $review['expected'] !== $inspection['expected'] || $review['desired'] !== $inspection['desired'] ||
-                    $review['account_name'] !== $account['name'] || ! hash_equals( $review['account_hash'], hash( 'sha256', $account['token'] ) ) ) throw new \RuntimeException( 'callback_changed' );
-                list( $inspection, $details ) = self::provision( $credentials, $account, $inspection, true );
-            } elseif ( $inspection['different'] ) {
-                $caps = self::capabilities();
-                $next = array(
-                    'id' => bin2hex( random_bytes( 24 ) ), 'session' => self::review_session( $credentials ),
-                    'account_id' => (int) $id, 'account_name' => $account['name'], 'account_hash' => hash( 'sha256', $account['token'] ),
-                    'expected' => $inspection['expected'], 'desired' => $inspection['desired'],
-                    'hosts' => $inspection['hosts'], 'different' => $inspection['different'], 'missing' => $inspection['missing'],
-                    'available' => true === ( $caps['reviewed_replacement'] ?? null ),
-                );
-                if ( ! set_transient( self::review_key(), $next, 10 * MINUTE_IN_SECONDS ) ) throw self::failure();
-                return; // A callback conflict always pauses for review, including ordinary import.
-            } elseif ( in_array( $operation, array( 'provision', 'callback_selected' ), true ) && $inspection['missing'] ) {
-                list( $inspection, $details ) = self::provision( $credentials, $account, $inspection, false );
-            }
-            call_user_func( self::$adapter['import'], $inspection['settings'] );
-            $state['callback_required'] = $inspection['missing'];
-            $state['selected_id'] = (int) $id;
-            $state['selected_name'] = $account['name'];
-            $state['account_details'] = self::account_details( $account, $details, $inspection );
-            delete_transient( self::review_key() );
+            self::apply_account( $operation, $state, $credentials, $account, $details, $inspection, $review );
+            return;
         }
         if ( 'create' === $operation ) {
             unset( $state['created_name'] );
@@ -580,6 +684,10 @@ final class Connection {
 
     public static function post(): void {
         $input = self::connect_post( self::$adapter['action'] );
+        if ( get_current_user_id() !== wp_validate_auth_cookie( '', 'logged_in' ) ||
+            ( isset( self::$adapter['uses_provider'] ) && ! ( self::$adapter['uses_provider'] )() ) ) {
+            wp_die( esc_html__( 'Open this connection screen in a signed-in WordPress administrator session.', 'videowhisper-video-conference' ), '', array( 'response' => 403 ) );
+        }
         $message = 'success'; $operation = '';
         try {
             $operation = self::text( $input, 'operation', 30 );
@@ -589,7 +697,7 @@ final class Connection {
             if ( 'import' === $operation && '1' === ( $input['configure_callback'] ?? '' ) ) $operation = 'provision';
             self::perform( $operation, $input );
         } catch ( \Throwable $error ) {
-            $known = array( 'provider_update', 'callback_changed', 'naming_unavailable' );
+            $known = array( 'provider_update', 'callback_changed', 'naming_unavailable', 'shared_contact_changed', 'account_callback_conflict', 'account_in_use', 'account_busy' );
             $message = in_array( $error->getMessage(), $known, true ) ? $error->getMessage() : 'failed';
             if ( 'register' === $operation ) {
                 $known = array( 'registration_name', 'registration_login', 'registration_wait' );
@@ -599,7 +707,7 @@ final class Connection {
         $query = array( 'connection_result' => $message, 'contact' => in_array( $operation, array( 'load', 'register' ), true ) ? 'new' : 'existing' );
         if ( 'registration_login' === $message ) $query['contact'] = 'existing';
         if ( 'support' === $operation ) $query = array( 'connect_view' => 'support', 'connection_result' => 'support_failed' );
-        if ( in_array( $operation, array( 'accounts', 'create' ), true ) || ( 'success' !== $message && in_array( $operation, array( 'import', 'provision' ), true ) ) ) $query['accounts'] = '1';
+        if ( in_array( $operation, array( 'accounts', 'create', 'use_shared_contact' ), true ) || ( 'success' !== $message && in_array( $operation, array( 'import', 'provision' ), true ) ) ) $query['accounts'] = '1';
         wp_safe_redirect( add_query_arg( $query, admin_url( self::$adapter['page'] ) ) );
         exit;
     }
@@ -690,11 +798,13 @@ final class Connection {
         }
         if ( ! empty( $details['refreshed'] ) ) echo '<dt>' . esc_html__( 'Last refreshed', 'videowhisper-video-conference' ) . '</dt><dd>' . esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $details['refreshed'] ) ) . '</dd>';
         echo '</dl><div class="vws-connect-actions">';
-        foreach ( array(
+        $actions = array(
             'refresh_selected' => __( 'Refresh account details', 'videowhisper-video-conference' ),
             'sync_selected' => __( 'Sync streaming settings', 'videowhisper-video-conference' ),
             'callback_selected' => __( 'Review or configure callback', 'videowhisper-video-conference' ),
-        ) as $operation => $label ) {
+        );
+        if ( ! empty( self::$adapter['legacy_callbacks'] ) ) unset( $actions['callback_selected'] );
+        foreach ( $actions as $operation => $label ) {
             self::form( $operation );
             echo '<button class="button">' . esc_html( $label ) . '</button></form>';
         }
@@ -710,7 +820,7 @@ final class Connection {
     public static function render(): void {
         if ( ! current_user_can( 'manage_options' ) ) return;
         $state = self::state();
-        echo '<section class="vws-streaming-connect vws-connect-shell"><h2>' . esc_html__( 'Connect to VideoWhisper', 'videowhisper-video-conference' ) . '</h2><p>' . esc_html__( 'Optional turnkey setup: request a free trial streaming account where offered, or connect an existing paid account and configure compatible settings automatically. Manual server settings remain available without connecting. Availability, quotas and trial terms are determined by the provider.', 'videowhisper-video-conference' ) . '</p>';
+        echo '<section class="vws-streaming-connect vws-connect-shell"><h2>' . esc_html__( 'Connect to VideoWhisper', 'videowhisper-video-conference' ) . '</h2><p>' . esc_html__( 'Optional turnkey streaming setup: request an account where offered, or connect an existing streaming account and configure compatible settings automatically. Manual server settings remain available without connecting. Service availability, capacity and plan terms are determined by the provider.', 'videowhisper-video-conference' ) . '</p>';
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only allowlisted status message, no state change.
         $result = isset( $_GET['connection_result'] ) && is_string( $_GET['connection_result'] ) ? sanitize_key( wp_unslash( $_GET['connection_result'] ) ) : '';
         $registration_errors = array(
@@ -721,16 +831,31 @@ final class Connection {
         );
         if ( isset( $registration_errors[ $result ] ) ) echo '<div class="notice notice-error inline" role="alert"><p>' . esc_html( $registration_errors[ $result ] ) . '</p></div>';
         if ( 'provider_update' === $result ) echo '<div class="notice notice-warning inline"><p><strong>' . esc_html( self::$adapter['name'] ?? self::$adapter['slug'] ) . ': </strong>' . esc_html__( 'This provider needs the safe callback provisioning update. No callback or manual setting was changed. Use manual setup or ask the provider to enable the atomic callback API.', 'videowhisper-video-conference' ) . '</p></div>';
-        if ( 'failed' === $result ) echo '<div class="notice notice-error inline"><p><strong>' . esc_html( self::$adapter['name'] ?? self::$adapter['slug'] ) . ': </strong>' . esc_html__( 'The request failed. Check the email code, selected account and provider availability. If you were configuring a callback, start a new review to verify the current value. Existing meeting settings were retained.', 'videowhisper-video-conference' ) . '</p></div>';
+        if ( 'failed' === $result ) echo '<div class="notice notice-error inline"><p><strong>' . esc_html( self::$adapter['name'] ?? self::$adapter['slug'] ) . ': </strong>' . esc_html__( 'The request failed. Check the email code, selected account and provider availability. If you were configuring a callback, start a new review to verify the current value. Existing streaming settings were retained.', 'videowhisper-video-conference' ) . '</p></div>';
         if ( 'support_failed' === $result ) echo '<div class="notice notice-error inline"><p>' . esc_html__( 'The support draft could not be prepared. Check the connection and try again.', 'videowhisper-video-conference' ) . '</p></div>';
         if ( 'callback_changed' === $result ) echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'The callback review expired or the account changed. Select the account again to review its current callback.', 'videowhisper-video-conference' ) . '</p></div>';
         if ( 'naming_unavailable' === $result ) echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'The provider could not use the proposed account name. You can retry with the default account name if you approve that option below.', 'videowhisper-video-conference' ) . '</p></div>';
+        if ( 'shared_contact_changed' === $result ) echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'The shared contact changed or expired. Refresh the Updater connection and choose the contact again.', 'videowhisper-video-conference' ) . '</p></div>';
+        if ( 'account_callback_conflict' === $result ) echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'This account has a login callback for another plugin or site. Choose a separate account for this plugin.', 'videowhisper-video-conference' ) . '</p></div>';
+        if ( 'account_in_use' === $result ) echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Another active streaming plugin already uses this account. Choose a different account.', 'videowhisper-video-conference' ) . '</p></div>';
+        if ( 'account_busy' === $result ) echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Another streaming account change is in progress. Try again shortly.', 'videowhisper-video-conference' ) . '</p></div>';
+        $shared = self::shared_contact();
+        $shared_active = ! empty( $state['shared_contact'] ) && $shared && $shared['contact_id'] === ( $state['contact_id'] ?? null );
+        if ( $shared_active ) {
+            echo '<p><strong>' . esc_html( $shared['label'] ?: __( 'Shared VideoWhisper contact', 'videowhisper-video-conference' ) ) . '</strong></p>';
+        } elseif ( $shared ) {
+            echo '<div class="vws-connect-card"><h3>' . esc_html( $shared['label'] ?: __( 'Shared VideoWhisper contact', 'videowhisper-video-conference' ) ) . '</h3><p>' . esc_html__( 'Use the existing contact to load accounts from VideoWhisper. Choose the streaming account for this plugin separately.', 'videowhisper-video-conference' ) . '</p>';
+            self::form( 'use_shared_contact' );
+            echo '<input type="hidden" name="contact_revision" value="' . esc_attr( self::contact_revision( $shared ) ) . '"><button class="button button-primary">' . esc_html__( 'Use this contact', 'videowhisper-video-conference' ) . '</button></form></div>';
+        } elseif ( ! empty( $state['shared_contact'] ) ) {
+            echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Renew the shared contact in its source plugin, or connect a different contact here.', 'videowhisper-video-conference' ) . '</p></div>';
+        }
         if ( isset( $state['pending_email'] ) ) {
             echo '<div class="vws-connect-card"><h3>' . esc_html__( 'Confirm your email', 'videowhisper-video-conference' ) . '</h3>';
             self::form( 'confirm' );
             echo '<p>' . esc_html__( 'Check your email for the latest code. Confirmation may finish creating the account requested during registration.', 'videowhisper-video-conference' ) . '</p><table class="form-table" role="presentation"><tbody><tr><th scope="row"><label for="vws-connect-pin">' . esc_html__( 'Email confirmation or login code', 'videowhisper-video-conference' ) . '</label></th><td><input id="vws-connect-pin" name="pin" type="password" autocomplete="one-time-code" maxlength="128" required></td></tr></tbody></table><button class="button button-primary">' . esc_html__( 'Confirm email and finish account setup', 'videowhisper-video-conference' ) . '</button></form></div>';
-        } elseif ( isset( $state['remote_token'] ) ) {
-            if ( ! is_int( $state['expires'] ?? null ) || $state['expires'] <= time() ) echo '<div class="notice notice-warning inline"><p><strong>' . esc_html( self::$adapter['name'] ?? self::$adapter['slug'] ) . ': </strong>' . esc_html__( 'This CRM login session expired. Disconnect it below, then request a new email code. Imported manual settings continue to work.', 'videowhisper-video-conference' ) . '</p></div>';
+        } elseif ( isset( $state['remote_token'] ) || $shared_active ) {
+            if ( ! $shared_active && ( ! is_int( $state['expires'] ?? null ) || ( 0 !== $state['expires'] && $state['expires'] <= time() ) ) ) echo '<div class="notice notice-warning inline"><p><strong>' . esc_html( self::$adapter['name'] ?? self::$adapter['slug'] ) . ': </strong>' . esc_html__( 'This CRM login session expired. Disconnect it below, then request a new email code. Imported manual settings continue to work.', 'videowhisper-video-conference' ) . '</p></div>';
             $support = 'support' === self::connect_query( 'connect_view' );
             self::workflow_tabs( admin_url( self::$adapter['page'] ), $support );
             if ( $support ) {
@@ -753,8 +878,12 @@ final class Connection {
                 $match = self::site_account( $state, (int) $id, $name, $host );
                 echo '<tr class="' . esc_attr( $match ? 'vws-connect-site-account' : '' ) . '"><td><strong>' . esc_html( $name ) . '</strong>';
                 if ( $match ) echo ' <span class="vws-connect-site-label">' . esc_html__( 'Related to this site', 'videowhisper-video-conference' ) . '</span>';
+                if ( self::selected_id( $state ) === (int) $id ) echo ' <span class="vws-connect-site-label">' . esc_html__( 'Current account for this plugin', 'videowhisper-video-conference' ) . '</span>';
+                elseif ( ( $state['updater_account_id'] ?? null ) === (int) $id ) echo ' <span class="vws-connect-site-label">' . esc_html__( 'Updater account', 'videowhisper-video-conference' ) . '</span>';
                 echo '</td><td>'; self::form( 'import' );
-                echo '<input type="hidden" name="account_id" value="' . absint( $id ) . '"><p class="vws-connect-actions"><button class="button">' . esc_html__( 'Use this account', 'videowhisper-video-conference' ) . '</button><button class="button button-primary" name="configure_callback" value="1">' . esc_html__( 'Use account and configure callback', 'videowhisper-video-conference' ) . '</button></p></form></td></tr>';
+                echo '<input type="hidden" name="account_id" value="' . absint( $id ) . '"><p class="vws-connect-actions"><button class="button">' . esc_html__( 'Use this account', 'videowhisper-video-conference' ) . '</button>';
+                if ( empty( self::$adapter['legacy_callbacks'] ) ) echo '<button class="button button-primary" name="configure_callback" value="1">' . esc_html__( 'Use account and configure callback', 'videowhisper-video-conference' ) . '</button>';
+                echo '</p></form></td></tr>';
             }
             echo '</tbody></table>'; self::form( 'accounts' ); echo '<p><button class="button">' . esc_html__( 'Refresh account list', 'videowhisper-video-conference' ) . '</button></p></form>';
             if ( self::quota_summary( $state ) ) {
@@ -766,7 +895,7 @@ final class Connection {
                 }
                 self::form( 'create' );
                 echo '<p><label><input type="checkbox" name="allow_legacy_name" value="1"> ' . esc_html__( 'Allow the provider’s default name if it cannot use the proposed name.', 'videowhisper-video-conference' ) . '</label></p>';
-                echo '<p><label><input type="checkbox" name="create_approved" value="1" required> ' . esc_html__( 'Create a testing account for this website under the provider’s current free-account terms and quota. This may send an account email. Existing domain accounts are not replaced.', 'videowhisper-video-conference' ) . '</label></p><button class="button">' . esc_html__( 'Create testing account', 'videowhisper-video-conference' ) . '</button></form>';
+                echo '<p><label><input type="checkbox" name="create_approved" value="1" required> ' . esc_html__( 'Create a testing account for this website under the provider’s current account terms and quota. This may send an account email. Existing domain accounts are not replaced.', 'videowhisper-video-conference' ) . '</label></p><button class="button">' . esc_html__( 'Create testing account', 'videowhisper-video-conference' ) . '</button></form>';
             } else {
                 echo '<p>' . esc_html__( 'The provider is not offering another testing account for this contact right now.', 'videowhisper-video-conference' ) . '</p>';
             }
@@ -813,7 +942,7 @@ final class Connection {
                         echo '</td></tr>';
                     }
                     echo '</tbody></table>'; self::consent();
-                    echo '<p>' . esc_html( $form['terms'] ?? '' ) . '</p><p><label><input type="checkbox" name="terms" value="1" required> ' . esc_html__( 'I accept the displayed registration terms and request a free testing account for this website where offered.', 'videowhisper-video-conference' ) . '</label></p><button class="button button-primary">' . esc_html__( 'Register with VideoWhisper', 'videowhisper-video-conference' ) . '</button>';
+                    echo '<p>' . esc_html( $form['terms'] ?? '' ) . '</p><p><label><input type="checkbox" name="terms" value="1" required> ' . esc_html__( 'I accept the displayed registration terms and request a streaming account for this website where offered.', 'videowhisper-video-conference' ) . '</label></p><button class="button button-primary">' . esc_html__( 'Register with VideoWhisper', 'videowhisper-video-conference' ) . '</button>';
                     if ( ! empty( $form['termsUrl'] ) ) echo '<p><a href="' . esc_url( $form['termsUrl'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Registration terms', 'videowhisper-video-conference' ) . '</a></p>';
                     echo '</form>';
                 }

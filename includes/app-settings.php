@@ -1,5 +1,5 @@
 <?php
-/** Allowlisted Free app defaults. Device IDs, consent and credentials are never settings. */
+/** Allowlisted conference app defaults. Device IDs, consent and credentials are never settings. */
 defined('ABSPATH') || exit;
 function vwconf_app_defaults(): array {
     return ['participants' => '4', 'layout' => 'gallery', 'panel' => 'chat', 'theme' => 'system', 'media' => 'standard', 'embed_height' => '80vh', 'join_media' => true, 'mic_muted' => false, 'camera_off' => false, 'screen_share' => true, 'push_to_talk' => false];
@@ -47,7 +47,7 @@ function vwconf_app_config(array $config): array {
 }
 function vwconf_app_tab(): void {
     settings_errors('vwconf_app_settings'); $settings = vwconf_app_settings();
-    echo '<h2>' . esc_html__('Free app defaults', 'videowhisper-video-conference') . '</h2><p>' . esc_html__('Defaults apply when opening a conference. Participants can change their layout, theme and media controls. Joining still requires consent; no device permission or connection is requested automatically.', 'videowhisper-video-conference') . '</p><form method="post" action="options.php">';
+    echo '<h2>' . esc_html__('Conference app defaults', 'videowhisper-video-conference') . '</h2><p>' . esc_html__('Defaults apply when opening a conference. Participants can change their layout, theme and media controls. Joining still requires consent; no device permission or connection is requested automatically.', 'videowhisper-video-conference') . '</p><form method="post" action="options.php">';
     settings_fields('vwconf_app_group');
     $fields = [
         'participants' => [__('Participant limit', 'videowhisper-video-conference'), ['2' => '2', '3' => '3', '4' => '4']],
@@ -66,7 +66,7 @@ function vwconf_app_tab(): void {
     foreach (['join_media' => __('Select Use camera and microphone on the entry form by default.', 'videowhisper-video-conference'), 'mic_muted' => __('Start the microphone muted when joining with media.', 'videowhisper-video-conference'), 'camera_off' => __('Start the camera turned off when joining with media.', 'videowhisper-video-conference'), 'push_to_talk' => __('Enable push to talk by default; participants can choose whether to use it.', 'videowhisper-video-conference'), 'screen_share' => __('Show the screen sharing button.', 'videowhisper-video-conference')] as $key => $label) {
         echo '<tr><th scope="row"></th><td><label><input type="checkbox" name="vwconf_app_settings[' . esc_attr($key) . ']" value="1" ' . checked($settings[$key], true, false) . '> ' . esc_html($label) . '</label></td></tr>';
     }
-    echo '</tbody></table><p>' . esc_html__('The Free edition supports up to four participants. Capacity is signed into join credentials. After changing capacity, everyone should leave and rejoin so an existing server room can be recreated with the new limit.', 'videowhisper-video-conference') . '</p><p>' . esc_html__('A saved browser theme takes priority over Default appearance. Economy reduces requested capture size and sending bitrate; actual quality depends on devices and the network. Embed height applies to the individual conference shortcode, with a minimum height of 420 px.', 'videowhisper-video-conference') . '</p><p>' . esc_html__('Screen sharing visibility is an interface preference, not a server access restriction. Muted or disabled tracks may still use the selected devices; turn off Use camera and microphone to join without capturing media.', 'videowhisper-video-conference') . '</p>';
+    echo '</tbody></table><p>' . esc_html__('The peer-to-peer conference app supports up to four participants. Capacity is signed into join credentials. After changing capacity, everyone should leave and rejoin so an existing server room can be recreated with the new limit.', 'videowhisper-video-conference') . '</p><p>' . esc_html__('A saved browser theme takes priority over Default appearance. Economy reduces requested capture size and sending bitrate; actual quality depends on devices and the network. Embed height applies to the individual conference shortcode, with a minimum height of 420 px.', 'videowhisper-video-conference') . '</p><p>' . esc_html__('Screen sharing visibility is an interface preference, not a server access restriction. Muted or disabled tracks may still use the selected devices; turn off Use camera and microphone to join without capturing media.', 'videowhisper-video-conference') . '</p>';
     echo '<p>' . esc_html__('Push to talk starts muted. Hold the talk button, or focus it and hold Space or Enter, to speak. Release, focus loss or a hidden tab mutes the microphone. Disabling push to talk leaves the microphone muted until the participant unmutes it.', 'videowhisper-video-conference') . '</p>';
     submit_button(); echo '</form>';
 }

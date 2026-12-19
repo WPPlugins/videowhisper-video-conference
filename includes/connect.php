@@ -2,6 +2,7 @@
 /** Product-specific mapping over the separately bundled streaming Connect contract. */
 if (!defined('ABSPATH')) exit;
 require_once __DIR__ . '/class-streaming-connect.php';
+require_once __DIR__ . '/service-status.php';
 
 function vwconf_validate_streaming_settings(array $settings): array {
     foreach (['vwsSocket', 'vwsAccount', 'vwsToken'] as $key) {
@@ -19,6 +20,7 @@ function vwconf_validate_streaming_settings(array $settings): array {
 function vwconf_import_streaming_settings(array $settings): void {
     $mapped = vwconf_validate_streaming_settings($settings);
     update_option('vwconf_settings', array_replace(vwconf_settings(), $mapped), false);
+    vwconf_bind_service($mapped);
 }
 \VWCONF\StreamingConnect\Connection::boot([
     'slug' => 'videowhisper-video-conference',
@@ -27,6 +29,7 @@ function vwconf_import_streaming_settings(array $settings): void {
     'action' => 'vwconf_crm_connection',
     'page' => 'edit.php?post_type=vwconf_meeting&page=vwconf-settings&tab=connect',
     'properties' => static fn() => ['loginURL' => rest_url('videowhisper-conference/v1/auth')],
+    'current_account' => static fn() => vwconf_settings()['account'] ?? '',
     'import' => 'vwconf_import_streaming_settings',
     'validate' => 'vwconf_validate_streaming_settings',
 ]);

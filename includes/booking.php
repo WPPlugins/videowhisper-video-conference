@@ -12,14 +12,14 @@ function vwconf_booking_available(): bool {
 
 /** The active signaling protocol supplies total participants, including the host. */
 function vwconf_booking_profile(int $meeting): array {
-    $free = ['version' => 1, 'participants' => (int) vwconf_app_settings()['participants']];
+    $default_profile = ['version' => 1, 'participants' => (int) vwconf_app_settings()['participants']];
     // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Versioned VideoWhisper conference extension.
-    $profile = apply_filters('videowhisper_conference_room_capacity_v1', $free, $meeting);
+    $profile = apply_filters('videowhisper_conference_room_capacity_v1', $default_profile, $meeting);
     if (is_array($profile) && ($profile['version'] ?? null) === 2 &&
         is_int($profile['participants'] ?? null) && $profile['participants'] >= 2 && $profile['participants'] <= 8) {
         return ['version' => 2, 'participants' => $profile['participants']];
     }
-    return $free;
+    return $default_profile;
 }
 
 function vwconf_booking_binding(int $meeting): array {
@@ -27,12 +27,25 @@ function vwconf_booking_binding(int $meeting): array {
     return is_array($binding) ? $binding : [];
 }
 
+/** A trusted optional companion supplies the managed media renderer and availability probe. */
+function vwconf_managed_seminar_v1(): ?array {
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Versioned managed-media extension.
+    $provider = apply_filters('videowhisper_conference_managed_seminar_v1', null);
+    if (!is_array($provider) || !is_callable($provider['ready'] ?? null) || !is_callable($provider['render'] ?? null)) return null;
+    return $provider;
+}
+
 /** Create a members-only room on behalf of the current companion dashboard user. */
-function vwconf_create_session_room_v1(string $title, string $slug, ?int $ends) {
+function vwconf_create_session_room_v1(string $title, string $slug, ?int $ends, bool $seminar = false) {
     if (!vwconf_can_manage() || !current_user_can('publish_vwconf_meetings')) return new WP_Error('vwconf_denied');
+    if ($seminar) {
+        $provider = vwconf_managed_seminar_v1();
+        if ($ends !== null || !$provider || !($provider['ready'])()) return new WP_Error('vwconf_unconfigured');
+    }
     $settings = vwconf_settings();
-    if (empty($settings['socket']) || empty($settings['account']) || empty($settings['token'])) return new WP_Error('vwconf_unconfigured');
+    if (!$seminar && (empty($settings['socket']) || empty($settings['account']) || empty($settings['token']))) return new WP_Error('vwconf_unconfigured');
     $meta = ['_vwconf_access' => 'members', '_vwconf_guests' => '0', '_vwconf_companion_room' => '1'];
+    if ($seminar) $meta['_vwconf_managed_seminar'] = '1';
     if ($ends !== null) $meta['_vwconf_session_end'] = $ends;
     return wp_insert_post(wp_slash([
         'post_title' => $title, 'post_name' => $slug, 'post_type' => 'vwconf_meeting', 'post_status' => 'draft',
@@ -46,8 +59,13 @@ function vwconf_prepare_session_booking_v1(int $id, string $occurrence, int $pag
     if (!$post || $post->post_type !== 'vwconf_meeting' || (int) $post->post_author !== get_current_user_id() ||
         $post->post_status !== 'draft' || !vwconf_can_manage($id) || !vwconf_booking_available() ||
         !Integration::event_url_v1($occurrence, $page)) return 0;
-    $profile = vwconf_booking_profile($id);
-    $binding = ['occurrence' => $occurrence, 'page' => $page, 'host' => get_current_user_id(), 'resource' => 'ppv-conference:' . $id] + $profile;
+    $seminar = (bool) get_post_meta($id, '_vwconf_managed_seminar', true);
+    if ($seminar) {
+        $provider = vwconf_managed_seminar_v1();
+        if (!$provider || !($provider['ready'])()) return 0;
+    }
+    $profile = $seminar ? ['version' => 3, 'participants' => 7] : vwconf_booking_profile($id);
+    $binding = ['occurrence' => $occurrence, 'page' => $page, 'host' => get_current_user_id(), 'resource' => ($seminar ? 'ppv-seminar:' : 'ppv-conference:') . $id] + $profile;
     update_post_meta($id, '_vwconf_booking', $binding);
     update_post_meta($id, '_vwconf_booking_occurrence', $occurrence);
     return vwconf_booking_binding($id) === $binding && get_post_meta($id, '_vwconf_booking_occurrence', true) === $occurrence
@@ -68,6 +86,7 @@ function vwconf_companion_access(int $id, int $member, ?array $revision = null):
 
 function vwconf_booking_form(WP_Post $meeting): string {
     if ($meeting->post_status !== 'publish' || (int) $meeting->post_author !== get_current_user_id() || !vwconf_can_manage($meeting->ID)) return '';
+    if (get_post_meta($meeting->ID, '_vwconf_managed_seminar', true)) return '';
     $binding = vwconf_booking_binding($meeting->ID);
     if (!vwconf_booking_available()) {
         return $binding ? '<p>' . esc_html__('Activate Appointment Booking to open reservations for this conference.', 'videowhisper-video-conference') . '</p>' : '';
@@ -113,7 +132,7 @@ function vwconf_booking_save(): void {
     $meeting = get_post($id);
     if (!vwconf_request_is('post') || !$meeting || $meeting->post_type !== 'vwconf_meeting' ||
         $meeting->post_status !== 'publish' || get_current_user_id() !== (int) $meeting->post_author ||
-        !vwconf_can_manage($id) || !vwconf_booking_available()) {
+        !vwconf_can_manage($id) || !vwconf_booking_available() || get_post_meta($id, '_vwconf_managed_seminar', true)) {
         wp_die(esc_html__('You cannot connect reservations for this conference.', 'videowhisper-video-conference'), '', ['response' => 403]);
     }
     $event = isset($_POST['occurrence']) && is_string($_POST['occurrence']) ? sanitize_text_field(wp_unslash($_POST['occurrence'])) : '';
@@ -154,7 +173,9 @@ add_action('admin_post_vwconf_save_booking', 'vwconf_booking_save');
 function vwconf_booking_seat(WP_Post $meeting, array $binding, int $member, int $revision, int $seat_revision): ?array {
     if (!vwconf_booking_available() || $member < 1 || $meeting->post_type !== 'vwconf_meeting' || $meeting->post_status !== 'publish' ||
         (int) $meeting->post_author !== ($binding['host'] ?? null)) return null;
-    $profile = vwconf_booking_profile($meeting->ID);
+    $seminar = !empty(get_post_meta($meeting->ID, '_vwconf_managed_seminar', true));
+    if ($seminar && (!vwconf_managed_seminar_v1() || ($binding['resource'] ?? '') !== 'ppv-seminar:' . $meeting->ID)) return null;
+    $profile = $seminar ? ['version' => 3, 'participants' => 7] : vwconf_booking_profile($meeting->ID);
     if ($profile['version'] !== $binding['version'] || $profile['participants'] < $binding['participants']) return null;
     if (!Integration::event_resource_matches_v1($binding['occurrence'], $binding['resource'] ?? 'conference:' . $meeting->ID, $binding['participants'] - 1)) return null;
     $seat = Integration::event_admission_for_v1($binding['occurrence'], $member, $revision, $seat_revision);

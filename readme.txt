@@ -4,7 +4,7 @@ Tags: video conference, webrtc, meetings, video chat
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.8.7
+Stable tag: 0.8.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,7 +27,7 @@ Access settings control site-wide room management and joining roles. Pages can c
 
 Create and publish a meeting, then choose Open conference to use its own /conference/room-name/ frontend URL. Invite participants with a copyable link. Optionally embed [videowhisper_conference id="123"] on another page. Participants choose a display name and explicitly connect. Camera/microphone access is optional. Select devices before joining or switch them in a meeting; local checks help resolve permission or device errors. Connection diagnostics show aggregate decoded media counters, receive rate, latency and direct/TURN routing, with a copyable redacted report. Includes chat, screen sharing, gallery/speaker layouts, and host mute requests, spotlight and removal. Responsive panels stack below video on narrow screens. Theme controls support light, dark and the system preference (default). Raised hands are visible on participant tiles and in the people panel.
 
-This edition uses peer-to-peer mesh for up to four participants. This is a technical browser/bandwidth safety limit, not a paid unlock. There is no recording, SFU, analytics or remote asset loading. CRM registration is optional and requires explicit administrator consent. Hosts are users authorized to manage the meeting. Access settings delegate conference-only permissions to selected roles for own rooms or all rooms; server credentials/settings remain administrator-only. Site-wide joining rules allow all signed-in users, selected roles, or visitors, while each room may impose stricter member/private-invitation rules. Defaults retain existing room access. New meetings require signed-in members by default. Choose Private for guest invitations containing a random access key, or Public for anyone with the room URL. Existing access settings are preserved. Private links are bearer capabilities: keep them confidential and replace the key in the meeting editor when needed. Key replacement applies to new connections; it does not disconnect participants already in a meeting.
+The built-in conference app uses peer-to-peer mesh for up to four participants, a technical browser and bandwidth safety limit. There is no recording, SFU, analytics or remote asset loading. CRM registration is optional and requires explicit administrator consent. Hosts are users authorized to manage the meeting. Access settings delegate conference-only permissions to selected roles for own rooms or all rooms; server credentials/settings remain administrator-only. Site-wide joining rules allow all signed-in users, selected roles, or visitors, while each room may impose stricter member/private-invitation rules. Defaults retain existing room access. New meetings require signed-in members by default. Choose Private for guest invitations containing a random access key, or Public for anyone with the room URL. Existing access settings are preserved. Private links are bearer capabilities: keep them confidential and replace the key in the meeting editor when needed. Key replacement applies to new connections; it does not disconnect participants already in a meeting.
 
 A separately operated VideoWhisper signaling server with the conference extension is required. The plugin does not include media server infrastructure. Self-hosting is supported: https://github.com/videowhisper/videowhisper-webrtc .
 
@@ -111,6 +111,8 @@ With Appointment Booking 0.13.0 or later, site admins can check the Video Confer
 
 Attendees sign in and reserve a seat. They open the conference from My Bookings when the slot starts. Reconnecting uses the same reservation. The booked end or cancellation closes the reservation’s media access. A private room still requires its invitation key.
 
+The optional managed-media and seminar extension interfaces require a compatible, separately configured provider. Ordinary meetings use the bundled application. Seminar access additionally requires a current named reservation and a ready relay.
+
 == Frequently Asked Questions ==
 
 = Can Paid Videochat performers schedule a conference? =
@@ -134,7 +136,9 @@ No. Settings and meetings are retained on deactivation and deletion. Remove them
 
 = How can I connect a streaming account or request VideoWhisper support? =
 
-The VideoWhisper connection tab optionally contacts https://consult.videowhisper.com/wp-json/video-live-support/v1/remote/ for registration, email-code login, owned account listing/creation and streaming settings retrieval. Opening this tab or activating the plugin makes no CRM request. Only an administrator's explicit POST action sends data. Loading the registration form sends network metadata; login/registration sends email, name where supplied, website URL, plugin identifier and selected answers after consent. Confirmation sends the email code; later actions send a server-side expiring contact session and selected account credential. These credentials never enter browser form fields, JavaScript or logs. The provider may create the testing account requested during registration confirmation under its current free-plan availability and quotas. No paid plan, trial bonus, billing action or Pro dependency is enabled by this plugin.
+The VideoWhisper connection tab optionally contacts https://consult.videowhisper.com/wp-json/video-live-support/v1/remote/ for registration, email-code login, owned account listing/creation and streaming settings retrieval. Opening this tab or activating the plugin makes no CRM request. Only an administrator's explicit POST action sends data. Loading the registration form sends network metadata; login/registration sends email, name where supplied, website URL, plugin identifier and selected answers after consent. Confirmation sends the email code; later actions send a server-side expiring contact session and selected account credential. These credentials never enter browser form fields, JavaScript or logs. The provider may create the requested streaming account during registration confirmation according to its available service plans and quotas. The plugin does not initiate a purchase or require an additional plugin.
+
+For an optional VideoWhisper streaming service connection, import the account under Connect, then open Check streaming service status and verify domain. Existing installations can sync their imported settings. Review the separate consent checkbox and save it to refresh streaming plan status. Choose Verify domain when verification is required. The site sends the account credential, plugin identifier and site URL securely to https://consult.videowhisper.com for status checks and verification. The provider sends a challenge to the public WordPress REST endpoint. The signed response does not disclose the credential. The site must be publicly reachable over HTTPS. Status may refresh in the background after consent. Disconnect the importing CRM session to stop checks. Manual self-hosting requires none of these steps.
 
 Import copies the product's allowed streaming settings. If the selected owned account has a different callback, WordPress shows the property, current hostname when available, and proposed callback. Confirming asks a compatible provider to verify this website with a short-lived signed challenge. The provider compares the reviewed fingerprint before changing the callback. A changed callback requires a fresh review. Setting an empty callback uses the same website proof. WordPress sends the callback URL, current fingerprint, one-time nonce and proof key server-to-server over HTTPS. The public proof returns only the challenge signature. WordPress reads the provider settings again before importing. Older providers require manual callback setup. A named testing-account request also sends the proposed product and site-based account name. Refresh account details reads the current plan and callback status. Sync streaming settings reapplies the selected account's compatible settings. Switch or create an account shows the connected contact's account list. Disconnect removes the current administrator's local CRM session and retains imported manual settings, meetings and provider accounts; remote session retention and revocation follow provider policy. Support links include site/plugin details when opened.
 
@@ -145,6 +149,17 @@ https://www.videowhisper.com/view.php?p=Terms+of+Use
 https://www.videowhisper.com/view.php?p=Privacy+Policy
 
 == Changelog ==
+
+= 0.8.10 =
+* Clarify streaming service availability, plan status and optional domain verification. Preserve existing imported account bindings and manual settings.
+
+= 0.8.9 =
+* Accept bounded capacity from an installed, trusted media provider for opted-in private meetings. Existing peer-to-peer meetings and bookings retain the established capacity.
+
+= 0.8.8 =
+* Add optional streaming service status and signed domain verification after an explicit VideoWhisper account import. Manual server setup remains available.
+* Improve Connect account selection, reviewed callback changes and shared account conflict handling.
+* Add guarded extension contracts for compatible managed private-room media and booked seminar providers. Ordinary meetings and reservations keep their existing behavior.
 
 = 0.8.7 =
 * Keep the meeting chat composer accessible on small screens and improve compatibility with optional local media transports.
