@@ -4,7 +4,7 @@ Tags: video conference, webrtc, meetings, video chat
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.8.5
+Stable tag: 0.8.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,16 +70,16 @@ The plugin is internationalized with the videowhisper-video-conference text doma
 = Source and build =
 
 The exact public browser source, dependency lockfile and build tools are available at:
-https://github.com/videowhisper/WebRTC-Video-Conference/tree/875f06662ee29cd0599ed8280399b5676133f0de
+https://github.com/videowhisper/WebRTC-Video-Conference/tree/ab8545fdaaaf4717b36f10809c94a4fe8575c411
 
 Use Node.js 22+ and run `npm ci` followed by `npm run build`. The WordPress meeting build and setup script are in `dist-wordpress/assets/`. The isolated build is in `dist/assets/` and is installed under `assets/standalone/`. PHP source is included directly. Installed packages exclude development source, tests and translation catalogs.
 
 SHA256 of the WordPress browser assets:
-conference.js: e36ac0c09db6aa2f16936f1e9b6edbb8b32b1d43c492106fc1dea51685e6a24d
-conference.css: ad5f49845bfaf44f675711adfd5ace25da1f29ae50f218957a7dcb1bdabf68b0
+conference.js: 812812d1869b48ecdfa6c1d6f81195c3d4ea0967103297975a0ca8bc422c7d42
+conference.css: db771cbfc515dca27607ec1e43757836d1b229193a9955e0fb25ec46b3c06c7f
 setup.js: 754127475e65b9a127b3fb322526ad76e22fc91c09ca62f85d32fe8f8731eb7f
-standalone/conference.js: 25378b24d34874095bbee19dcd6067cc22b00c98e5faed30f576612c0e498105
-standalone/conference.css: ad5f49845bfaf44f675711adfd5ace25da1f29ae50f218957a7dcb1bdabf68b0
+standalone/conference.js: be6dfc8d541ae85d0607e01fb130bbd4836d5976f1ca19ae1aaad3b0a2c30abd
+standalone/conference.css: db771cbfc515dca27607ec1e43757836d1b229193a9955e0fb25ec46b3c06c7f
 
 WordPress supplies React and JSX for the default meeting page. The shortcode iframe loads a separate locally bundled React build. Both use the same permission checks, server configuration and invitation handling. No runtime executable assets are downloaded from GitHub or another CDN.
 ### Local extension hooks
@@ -145,6 +145,10 @@ https://www.videowhisper.com/view.php?p=Terms+of+Use
 https://www.videowhisper.com/view.php?p=Privacy+Policy
 
 == Changelog ==
+
+= 0.8.7 =
+* Keep the meeting chat composer accessible on small screens and improve compatibility with optional local media transports.
+* Refresh the public browser source and security-maintained development dependencies.
 
 = 0.8.5 =
 * Give clear guidance when registration needs a different name, an existing contact login or a retry.

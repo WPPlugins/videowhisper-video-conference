@@ -139,5 +139,6 @@ function vwconf_labels(): array {
         'Your session expired. Reload the page to rejoin.' => __('Your session expired. Reload the page to rejoin.', 'videowhisper-video-conference'),
         'hand raised' => __('hand raised', 'videowhisper-video-conference'),
         'locked' => __('locked', 'videowhisper-video-conference'),
+        'sessionExpired' => __('sessionExpired', 'videowhisper-video-conference'),
     ];
 }
